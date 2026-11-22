@@ -40,7 +40,7 @@ export default function ProductCard({ product }) {
 
       {product.inspired_by?.trim() && (
         <span
-          className="absolute -top-5 right-[-50px] md:right-[-69px] z-30 h-24 w-[140px] md:w-[190px] rotate-45"
+          className="absolute -top-5 -right-12.5 md:-right-17.25 z-30 h-24 w-35 md:w-47.5 rotate-45"
           title={`Inspired by ${product.inspired_by.trim()}`}
         >
           <Image
