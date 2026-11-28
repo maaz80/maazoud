@@ -6,6 +6,21 @@ import BlogsSection from "../../components/BlogsSection";
 import ContactFormClient from "./ContactFormClient";
 import { supabase } from "../../utils/supabase";
 
+export const metadata = {
+  title: "Contact Us | Customer Support & Fragrance Consultation | Maaz Oud",
+  description: "Get in touch with Maaz Oud. Contact our fragrance experts for order inquiries, wholesale attar consultation, or custom luxury perfume assistance.",
+  alternates: {
+    canonical: "/contact-us",
+  },
+  openGraph: {
+    title: "Contact Us | Customer Support & Fragrance Consultation | Maaz Oud",
+    description: "Get in touch with Maaz Oud. Contact our fragrance experts for order inquiries, wholesale attar consultation, or custom luxury perfume assistance.",
+    url: "https://www.maazoud.in/contact-us",
+    siteName: "Maaz Oud",
+    type: "website",
+  },
+};
+
 export default async function ContactPage() {
   let initialBlogs = [];
   try {

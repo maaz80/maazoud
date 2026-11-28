@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useCart } from "../context/CartContext";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../utils/imageHelper";
+import { isProductFullyOutOfStock, isSizeOutOfStock } from "../utils/productHelper";
 export default function ProductCard({ product }) {
   const { cart, addToCart } = useCart();
   const size = product.size || "3ml";
@@ -14,11 +15,8 @@ export default function ProductCard({ product }) {
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
   // Stock evaluation
-  const isOverallOutOfStock = Boolean(product.is_out_of_stock || product.in_stock === false);
-  const is3mlOutOfStock = isOverallOutOfStock || Boolean(product.is_out_of_stock_3ml || product.in_stock_3ml === false);
-  const is6mlOutOfStock = isOverallOutOfStock || Boolean(product.is_out_of_stock_6ml || product.in_stock_6ml === false);
-  const isFullyOutOfStock = isOverallOutOfStock || (is3mlOutOfStock && is6mlOutOfStock);
-  const isDefaultSizeOutOfStock = size === "3ml" ? is3mlOutOfStock : is6mlOutOfStock;
+  const isFullyOutOfStock = isProductFullyOutOfStock(product);
+  const isDefaultSizeOutOfStock = isSizeOutOfStock(product, size);
 
   // Parse gallery images (fallback to single product.image)
   const gallery = (product.images && product.images.length > 0) ? product.images : [product.image];
@@ -64,13 +62,9 @@ export default function ProductCard({ product }) {
           <span className={`absolute top-3 ${product.inspired_by?.trim() ? 'right-3' : 'left-3'} bg-red-600 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20`}>
             OUT OF STOCK
           </span>
-        ) : is3mlOutOfStock && !is6mlOutOfStock ? (
+        ) : isDefaultSizeOutOfStock ? (
           <span className={`absolute top-3 ${product.inspired_by?.trim() ? 'right-3' : 'left-3'} bg-amber-700 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20`}>
-            3ML OUT OF STOCK
-          </span>
-        ) : is6mlOutOfStock && !is3mlOutOfStock ? (
-          <span className={`absolute top-3 ${product.inspired_by?.trim() ? 'right-3' : 'left-3'} bg-amber-700 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20`}>
-            6ML OUT OF STOCK
+            {size.toUpperCase()} OUT OF STOCK
           </span>
         ) : null}
 
@@ -181,19 +175,12 @@ export default function ProductCard({ product }) {
             >
               OUT OF STOCK
             </button>
-          ) : is3mlOutOfStock && !is6mlOutOfStock ? (
+          ) : isDefaultSizeOutOfStock ? (
             <Link
               href={`/product/${product.slug || product.id}`}
               className="w-full block text-center py-2 text-xs font-bold uppercase tracking-wider rounded bg-amber-800 hover:bg-[#8c6239] text-white transition-all cursor-pointer"
             >
-              3ML OUT OF STOCK (SELECT 6ML)
-            </Link>
-          ) : is6mlOutOfStock && !is3mlOutOfStock && size === "6ml" ? (
-            <Link
-              href={`/product/${product.slug || product.id}`}
-              className="w-full block text-center py-2 text-xs font-bold uppercase tracking-wider rounded bg-amber-800 hover:bg-[#8c6239] text-white transition-all cursor-pointer"
-            >
-              6ML OUT OF STOCK (SELECT 3ML)
+              VIEW OTHER SIZES
             </Link>
           ) : (
             <button

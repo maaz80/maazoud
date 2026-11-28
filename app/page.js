@@ -1,64 +1,63 @@
 import React, { Suspense } from "react";
 import HomeClient from "./HomeClient";
 import { supabase } from "../utils/supabase";
+import { sortProductsBySequence, isPerfumeProduct, getAvailableSizes, getSizePrice } from "../utils/productHelper";
 
 export const revalidate = 60; // Dynamic rendering or revalidate as needed
 
+export const metadata = {
+  title: "Maaz Oud | Best Oud Attar & Premium Perfume Oils in India",
+  description: "Buy premium oud attar online at Maaz Oud. Discover the best long-lasting attar for men & women in India, including high-quality Arabic Oud and best pocket attars below Rs.200. Explore premium, alcohol-free perfume oils, traditional ittar, premium khas, mitti attar, and luxury oud fragrances.",
+  alternates: {
+    canonical: "/",
+  },
+};
+
 async function getInitialData() {
   try {
-    const [bannersRes, categoriesRes, productsRes, testimonialsRes, blogsRes] = await Promise.all([
+    let productsRes = await supabase
+      .from("products")
+      .select("*")
+      .order("sequence_order", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false });
+
+    if (productsRes.error && productsRes.error.message && productsRes.error.message.includes("sequence_order")) {
+      productsRes = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+    }
+
+    const [bannersRes, categoriesRes, testimonialsRes, blogsRes] = await Promise.all([
       supabase.from("banners").select("*").order("created_at", { ascending: false }),
       supabase.from("categories").select("*").order("name"),
-      supabase.from("products").select("*").order("created_at", { ascending: false }),
       supabase.from("testimonials").select("*").order("created_at", { ascending: false }).limit(5),
       supabase.from("blogs").select("id, title, image, slug, created_at").order("created_at", { ascending: false }).limit(3)
     ]);
 
     let products = [];
     if (productsRes.data) {
-      const mapped = productsRes.data.map(p => ({
-        ...p,
-        id: p.id,
-        slug: p.id,
-        price: p.price3mloffer,
-        originalPrice: p.price3mlorig || p.price3mloffer,
-        discount: p.price3mlorig > p.price3mloffer 
-          ? Math.round(((p.price3mlorig - p.price3mloffer) / p.price3mlorig) * 100)
-          : 0,
-        size: "3ml",
-        category: p.category || "top-selling"
-      }));
+      const mapped = productsRes.data.map(p => {
+        const availSizes = getAvailableSizes(p);
+        const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+        const offerPrice = getSizePrice(p, defaultSize);
+        const origPrice = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offerPrice);
 
-      // Interleave combo packs and single attars to show affordable single attars mixed in on landing
-      const combos = [];
-      const singles = [];
-      mapped.forEach(p => {
-        let categories = [];
-        if (Array.isArray(p.category)) {
-          categories = p.category;
-        } else if (typeof p.category === 'string') {
-          categories = p.category.split(',').map(c => c.trim());
-        }
-        if (categories.includes('combo-packs')) {
-          combos.push(p);
-        } else {
-          singles.push(p);
-        }
+        return {
+          ...p,
+          id: p.id,
+          slug: p.id,
+          price: offerPrice,
+          originalPrice: origPrice,
+          discount: origPrice > offerPrice 
+            ? Math.round(((origPrice - offerPrice) / origPrice) * 100)
+            : 0,
+          size: defaultSize,
+          category: p.category || "top-selling"
+        };
       });
 
-      let comboIdx = 0;
-      let singleIdx = 0;
-      while (singleIdx < singles.length || comboIdx < combos.length) {
-        if (singleIdx < singles.length) {
-          products.push(singles[singleIdx++]);
-        }
-        if (comboIdx < combos.length) {
-          products.push(combos[comboIdx++]);
-        }
-        if (singleIdx < singles.length) {
-          products.push(singles[singleIdx++]);
-        }
-      }
+      products = sortProductsBySequence(mapped, { interleaveUnsequenced: true });
     }
 
     return {

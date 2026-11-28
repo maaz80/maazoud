@@ -129,7 +129,7 @@ export default function Navbar() {
               </div>
               <div className="text-right shrink-0 pl-2">
                 <span className="text-xs font-black text-stone-900">
-                  Rs. {prod.price3mloffer}
+                  Rs. {prod.price || prod.price3mloffer || prod.price50mloffer || prod.price10mloffer || prod.price20mloffer}
                 </span>
               </div>
             </Link>

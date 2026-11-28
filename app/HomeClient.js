@@ -15,11 +15,11 @@ import { useCart } from "../context/CartContext";
 
 // Category Skeleton Loader
 const CategorySkeleton = () => (
-  <div className="grid grid-cols-4 gap-2 sm:gap-6 lg:gap-8">
-    {Array.from({ length: 4 }).map((_, i) => (
-      <div key={i} className="animate-pulse space-y-2">
-        <div className="w-full aspect-square bg-stone-200 rounded-md" />
-        <div className="w-3/4 h-3 bg-stone-200 rounded mx-auto" />
+  <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5 md:gap-5 lg:gap-6 max-w-4xl md:max-w-5xl mx-auto">
+    {Array.from({ length: 5 }).map((_, i) => (
+      <div key={i} className="animate-pulse space-y-1.5 md:space-y-2">
+        <div className="w-full aspect-square bg-stone-200 rounded sm:rounded-md" />
+        <div className="w-3/4 h-2 sm:h-3 bg-stone-200 rounded mx-auto" />
       </div>
     ))}
   </div>
@@ -150,7 +150,7 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
           {loading ? (
             <CategorySkeleton />
           ) : (
-            <div className="grid grid-cols-4 gap-2 sm:gap-6 lg:gap-8">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5 md:gap-5 lg:gap-6 max-w-4xl md:max-w-5xl mx-auto">
               {categories.map((category) => (
                 <CategoryCard key={category.id} category={category} />
               ))}

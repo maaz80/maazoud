@@ -38,7 +38,7 @@ const normalizeItems = (items) => {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       throw new Error("Invalid item quantity.");
     }
-    if (!["3ml", "6ml"].includes(selectedSize)) {
+    if (!["3ml", "6ml", "10ml", "20ml", "50ml", "combo"].includes(selectedSize)) {
       throw new Error("Invalid product size.");
     }
 
@@ -48,14 +48,17 @@ const normalizeItems = (items) => {
 
 // Product size ke hisab se trusted price Supabase product row se nikalta hai.
 const priceForSize = (product, selectedSize = "3ml") => {
-  const price3ml = Number(product.price3mloffer || 0);
-  const price6ml = Number(product.price6mloffer || 0);
-
-  if (selectedSize === "6ml") {
+  const s = String(selectedSize || "3ml").toLowerCase();
+  if (s === "10ml") return Number(product.price10mloffer || 0);
+  if (s === "20ml") return Number(product.price20mloffer || 0);
+  if (s === "50ml") return Number(product.price50mloffer || 0);
+  if (s === "6ml") {
+    const price6ml = Number(product.price6mloffer || 0);
+    const price3ml = Number(product.price3mloffer || 0);
     return price6ml > 0 ? price6ml : Math.round(price3ml * 1.8);
   }
 
-  return price3ml;
+  return Number(product.price3mloffer || 0);
 };
 
 // Amount frontend se trust nahi hota; products table se price dubara calculate hota hai.
@@ -63,7 +66,7 @@ const calculateOrder = async (supabase, items) => {
   const productIds = [...new Set(items.map((item) => item.productId))];
   const { data: products, error } = await supabase
     .from("products")
-    .select("id,name,image,price3mloffer,price6mloffer,stock_3ml,stock_6ml,is_out_of_stock,in_stock,is_out_of_stock_3ml,in_stock_3ml,is_out_of_stock_6ml,in_stock_6ml")
+    .select("id,name,image,price3mloffer,price6mloffer,price10mloffer,price20mloffer,price50mloffer,stock_3ml,stock_6ml,stock_10ml,stock_20ml,stock_50ml,is_out_of_stock,in_stock,is_out_of_stock_3ml,in_stock_3ml,is_out_of_stock_6ml,in_stock_6ml,is_out_of_stock_10ml,in_stock_10ml,is_out_of_stock_20ml,in_stock_20ml,is_out_of_stock_50ml,in_stock_50ml")
     .in("id", productIds);
 
   if (error) throw new Error(error.message);
@@ -109,10 +112,25 @@ const validateInventory = (items, products) => {
     if (!product) throw new Error("One or more products are not available.");
 
     const isOverallOut = Boolean(product.is_out_of_stock || product.in_stock === false);
-    const isVariantOut = item.selectedSize === "6ml"
-      ? Boolean(product.is_out_of_stock_6ml || product.in_stock_6ml === false)
-      : Boolean(product.is_out_of_stock_3ml || product.in_stock_3ml === false);
-    const stock = item.selectedSize === "6ml" ? product.stock_6ml : product.stock_3ml;
+    const s = String(item.selectedSize || "3ml").toLowerCase();
+    let isVariantOut = false;
+    let stock = null;
+    if (s === "10ml") {
+      isVariantOut = Boolean(product.is_out_of_stock_10ml || product.in_stock_10ml === false);
+      stock = product.stock_10ml;
+    } else if (s === "20ml") {
+      isVariantOut = Boolean(product.is_out_of_stock_20ml || product.in_stock_20ml === false);
+      stock = product.stock_20ml;
+    } else if (s === "50ml") {
+      isVariantOut = Boolean(product.is_out_of_stock_50ml || product.in_stock_50ml === false);
+      stock = product.stock_50ml;
+    } else if (s === "6ml") {
+      isVariantOut = Boolean(product.is_out_of_stock_6ml || product.in_stock_6ml === false);
+      stock = product.stock_6ml;
+    } else {
+      isVariantOut = Boolean(product.is_out_of_stock_3ml || product.in_stock_3ml === false);
+      stock = product.stock_3ml;
+    }
     if (isOverallOut || isVariantOut || (stock != null && Number(stock) <= 0)) {
       throw new Error(`${product.name} (${item.selectedSize}) is out of stock.`);
     }

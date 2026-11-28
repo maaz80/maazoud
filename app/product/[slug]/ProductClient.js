@@ -10,6 +10,14 @@ import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../../../util
 import { useCart } from "../../../context/CartContext";
 import { FaArrowLeft, FaArrowRight, FaStar, FaRegStar, FaShoppingBag, FaPlus, FaMinus } from "react-icons/fa";
 import { supabase } from "../../../utils/supabase";
+import {
+  isProductFullyOutOfStock,
+  isSizeOutOfStock,
+  getSizeStock,
+  getSizePrice,
+  getAvailableSizes,
+  isPerfumeProduct
+} from "../../../utils/productHelper";
 
 const normalizeProductSlug = (value = "") => {
   return String(value || "")
@@ -58,7 +66,8 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
   const [product, setProduct] = useState(initialProduct || null);
   const [relatedProducts, setRelatedProducts] = useState(initialRelatedProducts || []);
   const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState("3ml");
+  const initialSizes = initialProduct ? getAvailableSizes(initialProduct) : ['3ml', '6ml'];
+  const [selectedSize, setSelectedSize] = useState(initialSizes[0] || (isPerfumeProduct(initialProduct) ? "50ml" : "3ml"));
   const [loading, setLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const gallery = product ? ((product.images && product.images.length > 0) ? product.images : [product.image]) : [];
@@ -91,21 +100,21 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
   const [reviewError, setReviewError] = useState("");
   const [reviewSuccess, setReviewSuccess] = useState(false);
 
+  const availableSizes = product ? getAvailableSizes(product) : (isPerfumeProduct(product) ? ["50ml"] : ["3ml", "6ml"]);
   const isOverallOutOfStock = Boolean(product?.is_out_of_stock || product?.in_stock === false);
-  const is3mlOutOfStock = isOverallOutOfStock || (product?.stock_3ml != null && Number(product.stock_3ml) <= 0) || Boolean(product?.is_out_of_stock_3ml || product?.in_stock_3ml === false);
-  const is6mlOutOfStock = isOverallOutOfStock || (product?.stock_6ml != null && Number(product.stock_6ml) <= 0) || Boolean(product?.is_out_of_stock_6ml || product?.in_stock_6ml === false);
-  const isFullyOutOfStock = isOverallOutOfStock || (is3mlOutOfStock && is6mlOutOfStock);
-  const isSelectedVariantOOS = isOverallOutOfStock || (selectedSize === "3ml" ? is3mlOutOfStock : is6mlOutOfStock);
-  const selectedStock = selectedSize === "3ml" ? product?.stock_3ml : product?.stock_6ml;
+  const isFullyOutOfStock = isProductFullyOutOfStock(product);
+  const isSelectedVariantOOS = isSizeOutOfStock(product, selectedSize);
+  const selectedStock = getSizeStock(product, selectedSize);
 
   useEffect(() => {
     if (product) {
-      const is3OOS = Boolean(product.is_out_of_stock || product.in_stock === false || (product.stock_3ml != null && Number(product.stock_3ml) <= 0) || product.is_out_of_stock_3ml || product.in_stock_3ml === false);
-      const is6OOS = Boolean(product.is_out_of_stock || product.in_stock === false || (product.stock_6ml != null && Number(product.stock_6ml) <= 0) || product.is_out_of_stock_6ml || product.in_stock_6ml === false);
-      if (is3OOS && !is6OOS) {
-        setSelectedSize("6ml");
-      } else if (is6OOS && !is3OOS) {
-        setSelectedSize("3ml");
+      const avail = getAvailableSizes(product);
+      if (avail.length > 0 && !avail.includes(selectedSize)) {
+        const firstInStock = avail.find(s => !isSizeOutOfStock(product, s)) || avail[0];
+        setSelectedSize(firstInStock);
+      } else if (isSizeOutOfStock(product, selectedSize)) {
+        const otherInStock = avail.find(s => !isSizeOutOfStock(product, s));
+        if (otherInStock) setSelectedSize(otherInStock);
       }
     }
   }, [product]);
@@ -236,10 +245,16 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
         setProduct(prodData);
 
         const prodCategories = Array.isArray(prodData.category) ? prodData.category : (prodData.category ? [prodData.category] : []);
-        const [revRes, relRes] = await Promise.all([
+        let relPromise = supabase.from("products").select("*").overlaps("category", prodCategories).neq("id", prodData.id).order("sequence_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(4);
+
+        let [revRes, relRes] = await Promise.all([
           supabase.from("reviews").select("*").eq("product_id", slug).order("created_at", { ascending: false }),
-          supabase.from("products").select("*").overlaps("category", prodCategories).neq("id", prodData.id).limit(4)
+          relPromise
         ]);
+
+        if (relRes?.error && relRes.error.message && relRes.error.message.includes("sequence_order")) {
+          relRes = await supabase.from("products").select("*").overlaps("category", prodCategories).neq("id", prodData.id).order("created_at", { ascending: false }).limit(4);
+        }
 
         if (revRes.data) {
           const mapped = revRes.data.map(r => ({
@@ -352,7 +367,8 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
     fetchProductDetails();
     setQuantity(1);
-    setSelectedSize("3ml");
+    const avail = product ? getAvailableSizes(product) : [];
+    setSelectedSize(avail[0] || (isPerfumeProduct(product) ? "50ml" : "3ml"));
     setActiveImageIndex(0);
     setReviewPage(1);
     setShowReviewForm(false);
@@ -401,23 +417,8 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
     );
   }
 
-  let currentPrice = 0;
-  let currentOriginalPrice = 0;
-
-  if (product.price3mloffer !== undefined) {
-    if (selectedSize === "3ml") {
-      currentPrice = product.price3mloffer;
-      currentOriginalPrice = product.price3mlorig || product.price3mloffer;
-    } else if (selectedSize === "6ml") {
-      currentPrice = product.price6mloffer;
-      currentOriginalPrice = product.price6mlorig || product.price6mloffer;
-    }
-  } else {
-    let sizeMultiplier = 1;
-    if (selectedSize === "6ml") sizeMultiplier = 1.8;
-    currentPrice = Math.round(product.price * sizeMultiplier);
-    currentOriginalPrice = Math.round(product.originalPrice * sizeMultiplier);
-  }
+  let currentPrice = getSizePrice(product, selectedSize);
+  let currentOriginalPrice = product[`price${selectedSize}orig`] || (product.price3mlorig && !isPerfumeProduct(product) ? product.price3mlorig : currentPrice);
 
   const isComboProduct = Boolean(product?.description && String(product.description).includes('<!-- product-type:combo -->'));
   const isAdded = product ? cart.some(item => item.cartItemId === `${product.id}-${selectedSize}`) : false;
@@ -708,12 +709,12 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
             {!isComboProduct && (
               <div className="space-y-2.5 -mt-2 md:mt-0">
                 <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                  Select Bottle Size
+                  {isPerfumeProduct(product) ? "Select Perfume Bottle Size" : "Select Bottle Size"}
                 </label>
-                <div className="flex gap-3">
-                  {["3ml", "6ml"].map((size) => {
-                    const isVariantOOS = isOverallOutOfStock || (size === "3ml" ? is3mlOutOfStock : is6mlOutOfStock);
-                    const sizeStock = size === "3ml" ? product.stock_3ml : product.stock_6ml;
+                <div className="flex flex-wrap gap-3">
+                  {availableSizes.map((size) => {
+                    const isVariantOOS = isSizeOutOfStock(product, size);
+                    const sizeStock = getSizeStock(product, size);
                     return (
                       <div key={size} className="flex flex-col items-center gap-1">
                         {sizeStock != null && Number.isFinite(Number(sizeStock)) && (
@@ -726,6 +727,8 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                           className={`px-5 py-2.5 text-xs font-bold border rounded transition-all cursor-pointer flex items-center gap-1.5 ${selectedSize === size
                             ? isVariantOOS
                               ? "border-red-500 bg-red-50 text-red-700 font-bold"
+                              : isPerfumeProduct(product)
+                              ? "border-purple-900 bg-purple-900 text-white"
                               : "border-black bg-black text-white"
                             : isVariantOOS
                             ? "border-red-200 bg-stone-50 text-stone-400 line-through"
@@ -1065,14 +1068,49 @@ function ProductFAQ({ product }) {
 
   if (!product) return null;
 
+  const isPerfume = isPerfumeProduct(product);
   const isOud = product.name.toLowerCase().includes("oud") ||
     (product.description && product.description.toLowerCase().includes("oud"));
   const isMusk = product.name.toLowerCase().includes("musk") ||
     (product.description && product.description.toLowerCase().includes("musk"));
 
+  // Check for custom FAQs configured in Admin
+  let customFaqs = [];
+  if (Array.isArray(product.faqs)) {
+    customFaqs = product.faqs.filter(f => f && f.question?.trim() && f.answer?.trim());
+  } else if (typeof product.faqs === 'string' && product.faqs.trim()) {
+    try {
+      const parsed = JSON.parse(product.faqs);
+      if (Array.isArray(parsed)) {
+        customFaqs = parsed.filter(f => f && f.question?.trim() && f.answer?.trim());
+      }
+    } catch (e) {}
+  }
+
   let faqItems = [];
 
-  if (isOud) {
+  if (customFaqs.length > 0) {
+    faqItems = customFaqs;
+  } else if (isPerfume) {
+    faqItems = [
+      {
+        question: `How long does ${product.name} perfume spray last?`,
+        answer: `Our perfumes are crafted in high concentration (Extrait / Eau De Parfum strength) with exceptional oil potency. On skin, ${product.name} typically projects with rich sillage for 8 to 12 hours, and on clothing the fragrance can linger for 24+ hours.`
+      },
+      {
+        question: `What makes ${product.name} formulation special?`,
+        answer: "We blend high-grade French and Oriental perfume compounds designed for maximum projection, smooth opening, and deep longevity. Each bottle is formulated with strict quality standards to deliver an authentic luxury experience."
+      },
+      {
+        question: `How should I spray ${product.name} for best projection?`,
+        answer: "Spray 4 to 6 times on your pulse points (collarbones, behind ears, wrists) and on your clothes/fabrics from a distance of 6 to 8 inches. The warmth of your skin projects the top and heart notes, while fabrics hold the rich base notes throughout the day."
+      },
+      {
+        question: "Is this perfume skin-friendly?",
+        answer: "Yes, 100%. Our perfumes are formulated with skin-safe, IFRA-compliant fragrance compounds designed to be gentle and comfortable on skin. If you have sensitive skin, we always suggest a small patch test on your inner wrist."
+      }
+    ];
+  } else if (isOud) {
     faqItems = [
       {
         question: `How long does ${product.name} stay on skin?`,
@@ -1084,7 +1122,7 @@ function ProductFAQ({ product }) {
       },
       {
         question: `What makes ${product.name} unique?`,
-        answer: "Our Oud fragrances are expertly formulated using high-grade, concentrated perfume compounds to deliver rich projection, depth, and exceptional longevity without the harshness or alcohol burn of spray perfumes."
+        answer: "Our Oud fragrances are expertly formulated using high-grade, concentrated perfume compounds to deliver rich projection, depth, and exceptional longevity."
       },
       {
         question: "Are these attars safe for daily skin application?",

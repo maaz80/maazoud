@@ -23,9 +23,6 @@ export const metadata = {
     default: "Maaz Oud | Best Oud Attar & Premium Perfume Oils in India",
     template: "%s | Maaz Oud"
   },
-  alternates: {
-    canonical: "/"
-  },
   description: "Buy premium oud attar online at Maaz Oud. Discover the best long-lasting attar for men & women in India, including high-quality Arabic Oud and best pocket attars below Rs.200. Explore premium, alcohol-free perfume oils, traditional ittar, premium khas, mitti attar, and luxury oud fragrances.",
   keywords: [
     "maaz oud",

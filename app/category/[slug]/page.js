@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import CategoryClient from "./CategoryClient";
 import { supabase } from "../../../utils/supabase";
+import { sortProductsBySequence, isPerfumeProduct, getAvailableSizes, getSizePrice } from "../../../utils/productHelper";
 
 export const revalidate = 60; // Dynamic server rendering or revalidation as needed
 
@@ -13,6 +14,57 @@ export async function generateStaticParams() {
     }));
   } catch (e) {
     return [];
+  }
+}
+
+export async function generateMetadata({ params }) {
+  try {
+    const resolvedParams = await params;
+    const slug = resolvedParams?.slug;
+    if (!slug) return {};
+
+    const { data: category } = await supabase
+      .from("categories")
+      .select("name, description, image")
+      .eq("slug", slug)
+      .single();
+
+    if (!category) {
+      return {
+        title: "Fragrance Collection | Maaz Oud",
+        robots: { index: false, follow: true }
+      };
+    }
+
+    const title = `${category.name} | Premium Attars & Fragrances | Maaz Oud`;
+    const description = category.description
+      ? category.description.replace(/<[^>]*>/g, '').trim().slice(0, 160)
+      : `Explore our collection of authentic ${category.name} attars and perfumes at Maaz Oud. Long-lasting, alcohol-free fragrance oils crafted in India.`;
+    const canonicalUrl = `https://www.maazoud.in/category/${slug}`;
+
+    return {
+      title,
+      description,
+      alternates: {
+        canonical: canonicalUrl,
+      },
+      openGraph: {
+        title,
+        description,
+        url: canonicalUrl,
+        siteName: "Maaz Oud",
+        images: category.image ? [{ url: category.image }] : undefined,
+      },
+      robots: {
+        index: true,
+        follow: true,
+      },
+    };
+  } catch (e) {
+    return {
+      title: "Collections | Maaz Oud",
+      robots: { index: true, follow: true }
+    };
   }
 }
 
@@ -29,17 +81,36 @@ async function getCategoryData(slug) {
       return { category: null, products: [], blogs: [] };
     }
 
-    const [prodRes, blogsRes] = await Promise.all([
-      supabase.from("products").select("*").contains("category", [categoryData.id]).order("created_at", { ascending: false }),
-      supabase.from("blogs").select("id, title, image, slug, created_at").order("created_at", { ascending: false }).limit(3)
-    ]);
+    let prodRes = await supabase
+      .from("products")
+      .select("*")
+      .contains("category", [categoryData.id])
+      .order("sequence_order", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false });
+
+    if (prodRes.error && prodRes.error.message && prodRes.error.message.includes("sequence_order")) {
+      prodRes = await supabase
+        .from("products")
+        .select("*")
+        .contains("category", [categoryData.id])
+        .order("created_at", { ascending: false });
+    }
+
+    const blogsRes = await supabase
+      .from("blogs")
+      .select("id, title, image, slug, created_at")
+      .order("created_at", { ascending: false })
+      .limit(3);
+
     const prodData = prodRes.data;
 
     let products = [];
     if (prodData) {
-      products = prodData.map(p => {
-        const orig = p.price3mlorig || p.price3mloffer;
-        const offer = p.price3mloffer;
+      const mapped = prodData.map(p => {
+        const availSizes = getAvailableSizes(p);
+        const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+        const offer = getSizePrice(p, defaultSize);
+        const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
         const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
         return {
           ...p,
@@ -48,10 +119,11 @@ async function getCategoryData(slug) {
           price: offer,
           originalPrice: orig,
           discount: discount,
-          size: "3ml",
+          size: defaultSize,
           category: p.category || "top-selling"
         };
       });
+      products = sortProductsBySequence(mapped);
     }
 
     return {

@@ -9,6 +9,7 @@ import { FaChevronLeft, FaChevronRight, FaArrowLeft } from "react-icons/fa";
 import BlogsSection from "../../../components/BlogsSection";
 import { supabase } from "../../../utils/supabase";
 import { getOptimizedImageUrl } from "../../../utils/imageHelper";
+import { sortProductsBySequence, isPerfumeProduct, getAvailableSizes, getSizePrice } from "../../../utils/productHelper";
 
 // Skeleton Loader for Product Grid
 const ProductSkeleton = () => (
@@ -56,16 +57,28 @@ export default function CategoryClient({ slug, initialCategory, initialProducts,
         setCategory(activeCategory);
 
         if (activeCategory) {
-          const { data: prodData } = await supabase
+          let { data: prodData, error: prodErr } = await supabase
             .from("products")
             .select("*")
             .contains("category", [activeCategory.id])
+            .order("sequence_order", { ascending: true, nullsFirst: false })
             .order("created_at", { ascending: false });
+
+          if (prodErr && prodErr.message && prodErr.message.includes("sequence_order")) {
+            const fallback = await supabase
+              .from("products")
+              .select("*")
+              .contains("category", [activeCategory.id])
+              .order("created_at", { ascending: false });
+            prodData = fallback.data;
+          }
 
           if (prodData && prodData.length > 0) {
             const mapped = prodData.map(p => {
-              const orig = p.price3mlorig || p.price3mloffer;
-              const offer = p.price3mloffer;
+              const availSizes = getAvailableSizes(p);
+              const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+              const offer = getSizePrice(p, defaultSize);
+              const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
               const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
               return {
                 ...p,
@@ -74,11 +87,11 @@ export default function CategoryClient({ slug, initialCategory, initialProducts,
                 price: offer,
                 originalPrice: orig,
                 discount: discount,
-                size: "3ml",
+                size: defaultSize,
                 category: p.category || "top-selling"
               };
             });
-            setCategoryProducts(mapped);
+            setCategoryProducts(sortProductsBySequence(mapped));
           } else {
             const foundMockProducts = PRODUCTS.filter((prod) => 
               Array.isArray(prod.category) ? prod.category.includes(slug) : prod.category === slug

@@ -3,6 +3,14 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "../utils/supabase";
 import { trackGAEvent } from "../utils/analytics";
+import {
+  sortProductsBySequence,
+  isPerfumeProduct,
+  getAvailableSizes,
+  getSizePrice,
+  getSizeStock,
+  isSizeOutOfStock
+} from "../utils/productHelper";
 
 const CartContext = createContext();
 
@@ -64,59 +72,46 @@ export function CartProvider({ children }) {
     if (globalProducts.length > 0 && !force) return globalProducts;
     setProductsLoading(true);
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("products")
         .select("*")
+        .order("sequence_order", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false });
+
+      if (error && error.message && error.message.includes("sequence_order")) {
+        const fallback = await supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+        data = fallback.data;
+        error = fallback.error;
+      }
       if (error) throw error;
 
-      let formatted = (data || []).map(p => ({
-        ...p,
-        id: p.id,
-        slug: p.id,
-        price: p.price3mloffer,
-        originalPrice: p.price3mlorig || p.price3mloffer,
-        discount: p.price3mlorig > p.price3mloffer 
-          ? Math.round(((p.price3mlorig - p.price3mloffer) / p.price3mlorig) * 100)
-          : 0,
-        size: "3ml",
-        category: p.category || "top-selling"
-      }));
+      let formatted = (data || []).map(p => {
+        const availSizes = getAvailableSizes(p);
+        const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+        const offerPrice = getSizePrice(p, defaultSize);
+        const origPrice = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offerPrice);
 
-      // Interleave combo packs and single attars to show affordable single attars mixed in on landing
-      const combos = [];
-      const singles = [];
-      formatted.forEach(p => {
-        let categories = [];
-        if (Array.isArray(p.category)) {
-          categories = p.category;
-        } else if (typeof p.category === 'string') {
-          categories = p.category.split(',').map(c => c.trim());
-        }
-        if (categories.includes('combo-packs')) {
-          combos.push(p);
-        } else {
-          singles.push(p);
-        }
+        return {
+          ...p,
+          id: p.id,
+          slug: p.id,
+          price: offerPrice,
+          originalPrice: origPrice,
+          discount: origPrice > offerPrice 
+            ? Math.round(((origPrice - offerPrice) / origPrice) * 100)
+            : 0,
+          size: defaultSize,
+          category: p.category || "top-selling"
+        };
       });
 
-      let interleaved = [];
-      let comboIdx = 0;
-      let singleIdx = 0;
-      while (singleIdx < singles.length || comboIdx < combos.length) {
-        if (singleIdx < singles.length) {
-          interleaved.push(singles[singleIdx++]);
-        }
-        if (comboIdx < combos.length) {
-          interleaved.push(combos[comboIdx++]);
-        }
-        if (singleIdx < singles.length) {
-          interleaved.push(singles[singleIdx++]);
-        }
-      }
+      const finalProducts = sortProductsBySequence(formatted, { interleaveUnsequenced: true });
 
-      if (data) setGlobalProducts(interleaved);
-      return interleaved;
+      setGlobalProducts(finalProducts);
+      return finalProducts;
     } catch (e) {
       console.error("Error fetching products:", e.message);
       return [];
@@ -192,24 +187,32 @@ export function CartProvider({ children }) {
 
       if (error) throw error;
 
-      let mergedCart = (dbItems || []).map(item => ({
-        cartItemId: item.cart_item_id,
-        product: {
-          ...item.product,
-          id: item.product.id,
-          slug: item.product.id,
-          price: item.product.price3mloffer,
-          originalPrice: item.product.price3mlorig || item.product.price3mloffer,
-          discount: item.product.price3mlorig > item.product.price3mloffer 
-            ? Math.round(((item.product.price3mlorig - item.product.price3mloffer) / item.product.price3mlorig) * 100)
-            : 0,
-          size: "3ml",
-          category: item.product.category || "top-selling"
-        },
-        quantity: item.quantity,
-        selectedSize: item.selected_size,
-        price: item.price
-      }));
+      let mergedCart = (dbItems || []).map(item => {
+        const p = item.product || {};
+        const availSizes = getAvailableSizes(p);
+        const defaultSize = item.selected_size || availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+        const offerPrice = getSizePrice(p, defaultSize);
+        const origPrice = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offerPrice);
+
+        return {
+          cartItemId: item.cart_item_id,
+          product: {
+            ...p,
+            id: p.id,
+            slug: p.id,
+            price: offerPrice,
+            originalPrice: origPrice,
+            discount: origPrice > offerPrice 
+              ? Math.round(((origPrice - offerPrice) / origPrice) * 100)
+              : 0,
+            size: defaultSize,
+            category: p.category || "top-selling"
+          },
+          quantity: item.quantity,
+          selectedSize: item.selected_size || defaultSize,
+          price: item.price
+        };
+      });
 
       // Merge local guest items if present
       if (guestCart.length > 0) {
@@ -330,14 +333,13 @@ export function CartProvider({ children }) {
   };
 
   const addToCart = async (product, quantity = 1, selectedSize = null, customPrice = null) => {
-    const size = selectedSize || product.size || "3ml";
+    const availSizes = getAvailableSizes(product);
+    const defaultSize = availSizes[0] || (isPerfumeProduct(product) ? "50ml" : "3ml");
+    const size = selectedSize || product.size || defaultSize;
 
     // Stock check
-    const isOverallOOS = Boolean(product.is_out_of_stock || product.in_stock === false);
-    const is3mlOOS = isOverallOOS || (product.stock_3ml != null && Number(product.stock_3ml) <= 0) || Boolean(product.is_out_of_stock_3ml || product.in_stock_3ml === false);
-    const is6mlOOS = isOverallOOS || (product.stock_6ml != null && Number(product.stock_6ml) <= 0) || Boolean(product.is_out_of_stock_6ml || product.in_stock_6ml === false);
-    const isVariantOOS = size === "3ml" ? is3mlOOS : is6mlOOS;
-    const availableStock = size === "3ml" ? product.stock_3ml : product.stock_6ml;
+    const isVariantOOS = isSizeOutOfStock(product, size);
+    const availableStock = getSizeStock(product, size);
 
     if (isVariantOOS) {
       alert(`Sorry, ${product.name} (${size}) is currently out of stock.`);
@@ -438,7 +440,7 @@ export function CartProvider({ children }) {
     }
 
     const cartItem = cart.find((item) => item.cartItemId === cartItemId);
-    const availableStock = cartItem?.selectedSize === "6ml" ? cartItem.product?.stock_6ml : cartItem?.product?.stock_3ml;
+    const availableStock = cartItem ? getSizeStock(cartItem.product, cartItem.selectedSize) : null;
     if (availableStock != null && quantity > Number(availableStock)) {
       alert(`Only ${availableStock} piece(s) of ${cartItem.product.name} (${cartItem.selectedSize}) are left.`);
       return;

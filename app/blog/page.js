@@ -46,11 +46,22 @@ async function getAllBlogs() {
 
 async function getFeaturedProducts() {
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("products")
       .select("*")
+      .order("sequence_order", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(3);
+
+    if (error && error.message && error.message.includes("sequence_order")) {
+      const fallback = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(3);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) throw error;
     return (data || []).map(p => ({
       ...p,

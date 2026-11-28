@@ -69,12 +69,13 @@ export async function GET() {
     // Fetch products
     const { data: products } = await supabase
       .from("products")
-      .select("id, created_at");
+      .select("id, slug, created_at");
 
     if (products) {
       products.forEach((p) => {
+        const productSlug = p.slug || p.id;
         dynamicPages.push({
-          loc: `${baseUrl}/product/${p.id}`,
+          loc: `${baseUrl}/product/${productSlug}`,
           lastmod: formatKolkataDate(p.created_at || now),
         });
       });

@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import ProductClient from "./ProductClient";
 import { supabase } from "../../../utils/supabase";
 import { PRODUCTS } from "../../../utils/mockData";
+import { isPerfumeProduct, getAvailableSizes, getSizePrice } from "../../../utils/productHelper";
 
 export const revalidate = 0; // Always load the latest product inventory
 
@@ -100,13 +101,22 @@ async function getProductData(slug) {
 
     // 2. Parallel fetch for reviews, related products, and blogs
     const prodCategories = Array.isArray(prodData.category) ? prodData.category : (prodData.category ? [prodData.category] : []);
-    const [revRes, relRes, blogsRes] = await Promise.all([
+    
+    let relPromise = prodCategories.length > 0 
+      ? supabase.from("products").select("*").contains("category", [prodCategories[0]]).neq("id", prodData.id).order("sequence_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(4)
+      : supabase.from("products").select("*").neq("id", prodData.id).order("sequence_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(4);
+
+    let [revRes, relRes, blogsRes] = await Promise.all([
       supabase.from("reviews").select("*").eq("product_id", prodData.id).order("created_at", { ascending: false }),
-      prodCategories.length > 0 
-        ? supabase.from("products").select("*").contains("category", [prodCategories[0]]).neq("id", prodData.id).limit(4)
-        : supabase.from("products").select("*").neq("id", prodData.id).limit(4),
+      relPromise,
       supabase.from("blogs").select("id, title, image, slug, created_at").order("created_at", { ascending: false }).limit(3)
     ]);
+
+    if (relRes?.error && relRes.error.message && relRes.error.message.includes("sequence_order")) {
+      relRes = prodCategories.length > 0 
+        ? await supabase.from("products").select("*").contains("category", [prodCategories[0]]).neq("id", prodData.id).order("created_at", { ascending: false }).limit(4)
+        : await supabase.from("products").select("*").neq("id", prodData.id).order("created_at", { ascending: false }).limit(4);
+    }
 
     let reviews = [];
     if (revRes.data) {
@@ -123,8 +133,10 @@ async function getProductData(slug) {
     let relatedProducts = [];
     if (relRes.data && relRes.data.length > 0) {
       relatedProducts = relRes.data.map(p => {
-        const orig = p.price3mlorig || p.price3mloffer;
-        const offer = p.price3mloffer;
+        const availSizes = getAvailableSizes(p);
+        const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? '50ml' : '3ml');
+        const offer = getSizePrice(p, defaultSize);
+        const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
         const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
         return {
           ...p,
@@ -133,7 +145,7 @@ async function getProductData(slug) {
           price: offer,
           originalPrice: orig,
           discount: discount,
-          size: "3ml",
+          size: defaultSize,
           category: p.category || "top-selling"
         };
       });
@@ -148,6 +160,139 @@ async function getProductData(slug) {
   } catch (err) {
     console.error("Error fetching product data on server:", err);
     return { product: null, reviews: [], relatedProducts: [], blogs: [] };
+  }
+}
+
+export async function generateMetadata({ params }) {
+  try {
+    const resolvedParams = await params;
+    const slug = resolvedParams?.slug;
+    if (!slug) return {};
+
+    const data = await getProductData(slug);
+    const product = data?.product;
+
+    if (!product) {
+      return {
+        title: "Product Not Found | Maaz Oud",
+        description: "The requested fragrance is currently unavailable. Browse our collection of pure, alcohol-free premium oud attars at Maaz Oud.",
+        robots: { index: false, follow: true }
+      };
+    }
+
+    const inspiredTerm = product.inspired_by?.trim() || "";
+    const isPerfume = isPerfumeProduct(product);
+
+    // 1. Dynamic Page Title (Admin custom sentence > Inspired By formula > Default Formula)
+    let pageTitle = isPerfume
+      ? `${product.name} | Luxury Long Lasting Perfume (EDP) | Maaz Oud`
+      : `${product.name} | Best Long Lasting Attar & Perfume Oil | Maaz Oud`;
+
+    if (product.seo_title?.trim()) {
+      pageTitle = product.seo_title.trim();
+    } else if (inspiredTerm) {
+      pageTitle = isPerfume
+        ? `${product.name} - Best ${inspiredTerm} Alternative & Luxury Perfume in India | Maaz Oud`
+        : `${product.name} - Best ${inspiredTerm} Alternative & Clone in India | Maaz Oud`;
+    }
+
+    // 2. Dynamic Meta Description (Admin custom description > Inspired By formula > Default clean description)
+    let cleanDescription = "";
+    if (product.seo_description?.trim()) {
+      cleanDescription = product.seo_description.trim();
+    } else if (inspiredTerm) {
+      cleanDescription = isPerfume
+        ? `Looking for the best ${inspiredTerm} alternative in India? ${product.name} by Maaz Oud is a high-concentration luxury perfume spray with authentic notes and beast-mode projection at an affordable price.`
+        : `Looking for the best ${inspiredTerm} clone in India? ${product.name} by Maaz Oud offers 100% pure, long-lasting luxury perfume oil with authentic notes and rich projection at an affordable price.`;
+    } else if (product.description) {
+      cleanDescription = product.description
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 160);
+    } else {
+      cleanDescription = isPerfume
+        ? `Buy ${product.name} luxury perfume spray online at Maaz Oud. High-concentration long-lasting Eau De Parfum formulation with rich sillage. Best price in India.`
+        : `Buy ${product.name} attar online at Maaz Oud. 100% pure, alcohol-free long-lasting luxury fragrance oil with rich projection and notes. Best price in India.`;
+    }
+
+    // 3. High-Intent Keywords (Separated for Perfumes vs Attars)
+    const keywords = isPerfume
+      ? [
+          product.name,
+          `${product.name} perfume`,
+          `${product.name} spray`,
+          `${product.name} edp`,
+          inspiredTerm ? `${inspiredTerm} clone` : null,
+          inspiredTerm ? `${inspiredTerm} alternative` : null,
+          inspiredTerm ? `${inspiredTerm} perfume india` : null,
+          inspiredTerm ? `best ${inspiredTerm} alternative` : null,
+          "luxury perfume in india",
+          "long lasting perfume for men",
+          "best perfume for men",
+          "maaz oud"
+        ].filter(Boolean)
+      : [
+          product.name,
+          `${product.name} attar`,
+          `${product.name} perfume oil`,
+          inspiredTerm ? `${inspiredTerm} clone` : null,
+          inspiredTerm ? `${inspiredTerm} clone india` : null,
+          inspiredTerm ? `${inspiredTerm} alternative` : null,
+          inspiredTerm ? `best ${inspiredTerm} alternative` : null,
+          inspiredTerm ? `${inspiredTerm} dupe` : null,
+          inspiredTerm ? `inspired by ${inspiredTerm}` : null,
+          "long lasting attar for men",
+          "alcohol free perfume oil",
+          "best oud attar in india",
+          "maaz oud"
+        ].filter(Boolean);
+
+    const canonicalSlug = product.slug || product.id;
+    const canonicalUrl = `https://www.maazoud.in/product/${canonicalSlug}`;
+    const productImages = (Array.isArray(product.images) && product.images.length > 0)
+      ? product.images
+      : [product.image || "https://www.maazoud.in/maazoud-logo.webp"];
+
+    return {
+      title: pageTitle,
+      description: cleanDescription,
+      keywords,
+      alternates: {
+        canonical: canonicalUrl,
+      },
+      openGraph: {
+        title: pageTitle,
+        description: cleanDescription,
+        url: canonicalUrl,
+        siteName: "Maaz Oud",
+        type: "website",
+        images: productImages.map(img => ({
+          url: img.startsWith("http") ? img : `https://www.maazoud.in${img}`,
+          alt: product.name,
+        })),
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: pageTitle,
+        description: cleanDescription,
+        images: productImages.map(img => (img.startsWith("http") ? img : `https://www.maazoud.in${img}`)),
+      },
+      robots: {
+        index: true,
+        follow: true,
+        "max-snippet": -1,
+        "max-image-preview": "large",
+        "max-video-preview": -1,
+      },
+    };
+  } catch (e) {
+    console.error("Error generating product metadata:", e);
+    return {
+      title: "Luxury Oud Attars | Maaz Oud",
+      robots: { index: true, follow: true }
+    };
   }
 }
 
@@ -171,12 +316,17 @@ export default async function ProductDetailPage({ params }) {
     const rawSku = String(product.sku || product.id || "").trim();
     const sku = rawSku.length > 50 ? rawSku.slice(0, 50) : rawSku;
 
+    const canonicalSlug = product.slug || product.id;
+    const canonicalProductUrl = `https://www.maazoud.in/product/${canonicalSlug}`;
+
     const schemaObj = {
       "@context": "https://schema.org/",
       "@type": "Product",
+      "@id": `${canonicalProductUrl}#product`,
       "name": product.name,
+      "alternateName": product.inspired_by ? `${product.inspired_by.trim()} Alternative` : undefined,
       "image": (product.images && product.images.length > 0) ? product.images : [product.image],
-      "description": product.description ? product.description.replace(/<[^>]*>/g, '').slice(0, 200) : `Buy ${product.name} attar by Maaz Oud. Premium, long-lasting alcohol-free fragrance oil.`,
+      "description": product.description ? product.description.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200) : (isPerfumeProduct(product) ? `Buy ${product.name} luxury perfume spray by Maaz Oud. High concentration, long-lasting fragrance with rich projection.` : `Buy ${product.name} attar by Maaz Oud. Premium, long-lasting alcohol-free fragrance oil.`),
       "sku": sku,
       "mpn": sku,
       "brand": {
@@ -185,7 +335,7 @@ export default async function ProductDetailPage({ params }) {
       },
       "offers": {
         "@type": "Offer",
-        "url": `https://www.maazoud.in/product/${product.id}`,
+        "url": canonicalProductUrl,
         "priceCurrency": "INR",
         "price": price,
         "priceValidUntil": "2027-12-31",
