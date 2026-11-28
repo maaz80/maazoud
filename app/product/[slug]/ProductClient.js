@@ -727,8 +727,6 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                           className={`px-5 py-2.5 text-xs font-bold border rounded transition-all cursor-pointer flex items-center gap-1.5 ${selectedSize === size
                             ? isVariantOOS
                               ? "border-red-500 bg-red-50 text-red-700 font-bold"
-                              : isPerfumeProduct(product)
-                              ? "border-purple-900 bg-purple-900 text-white"
                               : "border-black bg-black text-white"
                             : isVariantOOS
                             ? "border-red-200 bg-stone-50 text-stone-400 line-through"
