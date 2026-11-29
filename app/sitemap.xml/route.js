@@ -1,6 +1,7 @@
 import { supabase } from "../../utils/supabase";
 
-export const revalidate = 3600; // Revalidate every 1 hour
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 function formatKolkataDate(dateInput) {
   const d = new Date(dateInput);
@@ -67,15 +68,18 @@ export async function GET() {
     }
 
     // Fetch products
-    const { data: products } = await supabase
+    const { data: products, error: prodErr } = await supabase
       .from("products")
-      .select("id, slug, created_at");
+      .select("id, created_at")
+      .order("created_at", { ascending: false });
 
-    if (products) {
+    if (prodErr) {
+      console.error("Sitemap products fetch error:", prodErr.message);
+    } else if (products) {
       products.forEach((p) => {
-        const productSlug = p.slug || p.id;
+        if (!p.id) return;
         dynamicPages.push({
-          loc: `${baseUrl}/product/${productSlug}`,
+          loc: `${baseUrl}/product/${p.id}`,
           lastmod: formatKolkataDate(p.created_at || now),
         });
       });
@@ -115,7 +119,7 @@ ${allPages
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Cache-Control": "public, max-age=0, must-revalidate",
     },
   });
 }

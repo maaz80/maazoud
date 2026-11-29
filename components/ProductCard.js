@@ -123,6 +123,14 @@ export default function ProductCard({ product }) {
           </div>
         )}
 
+        {/* Video Available Badge */}
+        {product.video_url && (
+          <span className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1 border border-white/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            Video
+          </span>
+        )}
+
         {/* Discount Badge */}
         {product.discount > 0 && (
           <span className="absolute bottom-3 right-3 bg-[#8c6239] text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-10">

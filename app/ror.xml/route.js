@@ -1,5 +1,19 @@
 import { supabase } from "../../utils/supabase";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+function escapeXml(unsafe) {
+  if (!unsafe) return "";
+  return unsafe
+    .toString()
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export async function GET() {
   const baseUrl = "https://www.maazoud.in";
   let items = `
@@ -55,13 +69,16 @@ export async function GET() {
   `;
 
   try {
-    const { data: categories } = await supabase.from("categories").select("name, slug");
+    const { data: categories } = await supabase
+      .from("categories")
+      .select("name, slug");
     if (categories) {
-      categories.forEach(c => {
+      categories.forEach((c) => {
+        if (!c.slug) return;
         items += `
           <item>
-            <link>${baseUrl}/category/${c.slug}</link>
-            <title>${c.name.replace(/&/g, "&amp;")} Attars Collection</title>
+            <link>${baseUrl}/category/${escapeXml(c.slug)}</link>
+            <title>${escapeXml(c.name || c.slug)} Attars Collection</title>
             <ror:updatePeriod>week</ror:updatePeriod>
             <ror:sortOrder>3</ror:sortOrder>
             <ror:resourceOf>sitemap</ror:resourceOf>
@@ -70,13 +87,17 @@ export async function GET() {
       });
     }
 
-    const { data: products } = await supabase.from("products").select("name, id");
+    const { data: products } = await supabase
+      .from("products")
+      .select("name, id")
+      .order("created_at", { ascending: false });
     if (products) {
-      products.forEach(p => {
+      products.forEach((p) => {
+        if (!p.id) return;
         items += `
           <item>
-            <link>${baseUrl}/product/${p.id}</link>
-            <title>${p.name.replace(/&/g, "&amp;")} Attar | Premium Fragrance</title>
+            <link>${baseUrl}/product/${escapeXml(p.id)}</link>
+            <title>${escapeXml(p.name || p.id)} Attar | Premium Fragrance</title>
             <ror:updatePeriod>day</ror:updatePeriod>
             <ror:sortOrder>2</ror:sortOrder>
             <ror:resourceOf>sitemap</ror:resourceOf>
@@ -85,13 +106,16 @@ export async function GET() {
       });
     }
 
-    const { data: blogs } = await supabase.from("blogs").select("title, slug");
+    const { data: blogs } = await supabase
+      .from("blogs")
+      .select("title, slug");
     if (blogs) {
-      blogs.forEach(b => {
+      blogs.forEach((b) => {
+        if (!b.slug) return;
         items += `
           <item>
-            <link>${baseUrl}/blog/${b.slug}</link>
-            <title>${b.title.replace(/&/g, "&amp;")} | Maaz Oud Journal</title>
+            <link>${baseUrl}/blog/${escapeXml(b.slug)}</link>
+            <title>${escapeXml(b.title || b.slug)} | Maaz Oud Journal</title>
             <ror:updatePeriod>week</ror:updatePeriod>
             <ror:sortOrder>3</ror:sortOrder>
             <ror:resourceOf>sitemap</ror:resourceOf>
@@ -100,7 +124,7 @@ export async function GET() {
       });
     }
   } catch (e) {
-    console.error(e);
+    console.error("ROR generation error:", e);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -115,6 +139,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=0, must-revalidate",
     },
   });
 }

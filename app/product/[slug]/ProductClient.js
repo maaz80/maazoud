@@ -8,8 +8,9 @@ import ProductCard from "../../../components/ProductCard";
 import BlogsSection from "../../../components/BlogsSection";
 import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../../../utils/imageHelper";
 import { useCart } from "../../../context/CartContext";
-import { FaArrowLeft, FaArrowRight, FaStar, FaRegStar, FaShoppingBag, FaPlus, FaMinus } from "react-icons/fa";
+import { FaArrowLeft, FaArrowRight, FaStar, FaRegStar, FaShoppingBag, FaPlus, FaMinus, FaPlay } from "react-icons/fa";
 import { supabase } from "../../../utils/supabase";
+import VerticalVideoPlayer, { VerticalVideoCard } from "../../../components/VerticalVideoPlayer";
 import {
   isProductFullyOutOfStock,
   isSizeOutOfStock,
@@ -70,6 +71,7 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
   const [selectedSize, setSelectedSize] = useState(initialSizes[0] || (isPerfumeProduct(initialProduct) ? "50ml" : "3ml"));
   const [loading, setLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const gallery = product ? ((product.images && product.images.length > 0) ? product.images : [product.image]) : [];
 
   const touchStartXRef = React.useRef(null);
@@ -633,7 +635,7 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
               )}
             </div>
 
-            {gallery.length > 1 && (
+            {(gallery.length > 1 || product.video_url) && (
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {gallery.map((img, idx) => (
                   <button
@@ -654,6 +656,38 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                     />
                   </button>
                 ))}
+
+                {product.video_url && (
+                  <button
+                    type="button"
+                    onClick={() => setIsVideoModalOpen(true)}
+                    className="relative w-14 h-14 rounded border-2 border-amber-600/80 overflow-hidden bg-stone-900 shrink-0 transition-all cursor-pointer group shadow-sm hover:ring-2 hover:ring-amber-500"
+                    title="Watch Packaging & Making Video"
+                  >
+                    {product.video_thumbnail ? (
+                      <Image
+                        loader={supabaseLoader}
+                        src={product.video_thumbnail}
+                        width={56}
+                        height={64}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        alt={`${product.name} video thumbnail`}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-stone-900 text-amber-400">
+                        <FaPlay size={14} className="ml-0.5" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/25 transition-colors">
+                      <div className="w-5 h-5 rounded-full bg-white/95 text-[#8c6239] flex items-center justify-center shadow">
+                        <FaPlay size={7} className="ml-0.5 text-[#8c6239]" />
+                      </div>
+                    </div>
+                    <span className="absolute bottom-0 inset-x-0 bg-amber-900/90 text-[7px] text-white font-bold uppercase tracking-wider py-0.5 text-center leading-none">
+                      Video
+                    </span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -827,6 +861,35 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
           </div>
         </div>
+
+        {/* PACKAGING & MAKING PROCESS VERTICAL VIDEO SHOWCASE */}
+        {product.video_url && (
+          <section className="border-t border-stone-200/80 pt-8 pb-2 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-stone-100 pb-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#8c6239] uppercase tracking-widest bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/60 mb-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#8c6239] animate-pulse" />
+                  Authentic Process
+                </div>
+                <h2 className="text-xl md:text-2xl font-serif font-bold text-stone-900">
+                  Packaging & Making Process
+                </h2>
+              </div>
+              <p className="text-xs text-stone-500">
+                Tap the card below to watch the vertical reel of how this product is packed and prepared
+              </p>
+            </div>
+
+            <div className="flex justify-center sm:justify-start pt-2">
+              <VerticalVideoCard
+                videoUrl={product.video_url}
+                thumbnailUrl={product.video_thumbnail || (product.images?.[0] || product.image)}
+                productName={product.name}
+                onPlayClick={() => setIsVideoModalOpen(true)}
+              />
+            </div>
+          </section>
+        )}
 
         <section id="reviews-section" className="border-t border-stone-200 pt-12 grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-16">
 
@@ -1057,6 +1120,18 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
         </div>
 
       </div>
+
+      {/* Vertical Video Reel / Shorts Modal */}
+      {product.video_url && (
+        <VerticalVideoPlayer
+          isOpen={isVideoModalOpen}
+          onClose={() => setIsVideoModalOpen(false)}
+          videoUrl={product.video_url}
+          thumbnailUrl={product.video_thumbnail || (product.images?.[0] || product.image)}
+          productName={product.name}
+          category="Crafting & Packaging Process"
+        />
+      )}
     </div>
   );
 }
