@@ -38,19 +38,19 @@ export default function ProductCard({ product }) {
 
       {product.inspired_by?.trim() && (
         <span
-          className="absolute -top-2.5 sm:-top-3.5 -right-2 sm:-right-4 z-30 h-[68px] sm:h-[88px] w-[110px] sm:w-[145px] rotate-45 pointer-events-none flex items-center justify-center select-none"
+          className="absolute -top-5 -right-12.5 md:-right-17.25 z-30 h-24 w-35 md:w-47.5 rotate-45 pointer-events-none"
           title={`Inspired by ${product.inspired_by.trim()}`}
         >
           <Image
             src="/images/inspired-by-ribbon.png"
             alt=""
             fill
-            sizes="(max-width: 640px) 110px, 145px"
+            sizes="190px"
             className="object-contain"
           />
-          <span className="absolute inset-0 flex items-center justify-center px-[16%] -mt-0.5 sm:-mt-1 -rotate-7 text-center text-[6.5px] sm:text-[8px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
-            <span className="max-w-full truncate">Inspired by</span>
-            <span className="max-w-[70px] sm:max-w-[95px] truncate">{product.inspired_by.trim()}</span>
+          <span className="absolute inset-0 flex items-center justify-center px-[18%] -mt-1 -rotate-7 text-center text-[7px] md:text-[9px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
+            <span className="max-w-full truncate">Inspired by </span>
+            <span>{product.inspired_by.trim()}</span>
           </span>
         </span>
       )}
