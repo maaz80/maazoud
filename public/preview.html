@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { margin: 0; padding: 20px; background: #0f172a; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .screen { width: 375px; background: #fff; padding: 16px; border: 2px solid #3b82f6; border-radius: 12px; position: relative; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; position: relative; overflow: visible; font-size: 11px; }
+  .img-wrap { width: 100%; aspect-ratio: 1/1; background: #f8fafc; border-radius: 6px 6px 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .card-body { padding: 12px; }
+  .ribbon-img { width: 100%; height: 100%; object-fit: contain; }
+  .ribbon-text {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 16%; margin-top: -2px; transform: rotate(-7deg); text-align: center;
+    font-size: 6.5px; font-weight: bold; text-transform: uppercase; color: white; line-height: 1.1;
+  }
+</style>
+</head>
+<body>
+  <h3 style="color:white; font-size:14px;">Mobile Screen (375px) - Unclipped Ribbon Showing Outside Card</h3>
+
+  <div class='screen'>
+    <div class='grid'>
+      <div class='card'>
+        <span style='position: absolute; top: -10px; right: -8px; width: 110px; height: 68px; transform: rotate(45deg); pointer-events: none; z-index: 30; display: flex; align-items: center; justify-content: center;'>
+          <img src='images/inspired-by-ribbon.png' class='ribbon-img' />
+          <div class='ribbon-text'>
+            <span style="max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Inspired by</span>
+            <span style="max-width:70px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">BIN SHAIKH</span>
+          </div>
+        </span>
+        <div class='img-wrap'>Left Column Card</div>
+        <div class='card-body'>
+          <b>Silk Oud Perfume</b>
+          <div>Rs. 999</div>
+        </div>
+      </div>
+      <div class='card'>
+        <span style='position: absolute; top: -10px; right: -8px; width: 110px; height: 68px; transform: rotate(45deg); pointer-events: none; z-index: 30; display: flex; align-items: center; justify-content: center;'>
+          <img src='images/inspired-by-ribbon.png' class='ribbon-img' />
+          <div class='ribbon-text'>
+            <span style="max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Inspired by</span>
+            <span style="max-width:70px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">CREED AVENTUS</span>
+          </div>
+        </span>
+        <div class='img-wrap'>Right Column Card</div>
+        <div class='card-body'>
+          <b>Avenue Perfume</b>
+          <div>Rs. 899</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

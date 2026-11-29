@@ -34,27 +34,25 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group relative flex flex-col bg-white border border-stone-200 rounded-md overflow-hidden hover:shadow-md transition-all h-full font-sans">
+    <div className="group relative flex flex-col bg-white border border-stone-200 rounded-md overflow-visible hover:shadow-md transition-all h-full font-sans">
 
       {product.inspired_by?.trim() && (
-        <div className="absolute top-0 right-0 w-24 h-24 sm:w-28 sm:h-28 overflow-hidden z-30 pointer-events-none rounded-tr-md">
-          <span
-            className="absolute -top-[6px] sm:-top-[8px] -right-[28px] sm:-right-[32px] w-[115px] sm:w-[136px] h-[68px] sm:h-[80px] rotate-45 flex items-center justify-center select-none"
-            title={`Inspired by ${product.inspired_by.trim()}`}
-          >
-            <Image
-              src="/images/inspired-by-ribbon.png"
-              alt=""
-              fill
-              sizes="(max-width: 640px) 115px, 136px"
-              className="object-contain"
-            />
-            <span className="absolute inset-0 flex items-center justify-center px-[16%] -mt-0.5 sm:-mt-1 -rotate-7 text-center text-[6px] sm:text-[7.5px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
-              <span className="max-w-full truncate">Inspired by</span>
-              <span className="max-w-[70px] sm:max-w-[90px] truncate">{product.inspired_by.trim()}</span>
-            </span>
+        <span
+          className="absolute -top-2.5 sm:-top-3.5 -right-2 sm:-right-4 z-30 h-[68px] sm:h-[88px] w-[110px] sm:w-[145px] rotate-45 pointer-events-none flex items-center justify-center select-none"
+          title={`Inspired by ${product.inspired_by.trim()}`}
+        >
+          <Image
+            src="/images/inspired-by-ribbon.png"
+            alt=""
+            fill
+            sizes="(max-width: 640px) 110px, 145px"
+            className="object-contain"
+          />
+          <span className="absolute inset-0 flex items-center justify-center px-[16%] -mt-0.5 sm:-mt-1 -rotate-7 text-center text-[6.5px] sm:text-[8px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
+            <span className="max-w-full truncate">Inspired by</span>
+            <span className="max-w-[70px] sm:max-w-[95px] truncate">{product.inspired_by.trim()}</span>
           </span>
-        </div>
+        </span>
       )}
 
       {/* Product Image & Gallery Slider */}
