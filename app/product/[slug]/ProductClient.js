@@ -660,13 +660,6 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
             <div className="hidden md:block">
               <ProductFAQ product={product} />
-              {product.video_url && (
-                <InlinePackagingVideo
-                  videoUrl={product.video_url}
-                  thumbnailUrl={product.video_thumbnail || (product.images?.[0] || product.image)}
-                  productName={product.name}
-                />
-              )}
             </div>
           </div>
 
@@ -834,18 +827,6 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
             </div>
 
           </div>
-        </div>
-
-        {/* MOBILE VIEW: FAQ & PACKAGING VIDEO DIRECTLY BELOW FAQ */}
-        <div className="block md:hidden">
-          <ProductFAQ product={product} />
-          {product.video_url && (
-            <InlinePackagingVideo
-              videoUrl={product.video_url}
-              thumbnailUrl={product.video_thumbnail || (product.images?.[0] || product.image)}
-              productName={product.name}
-            />
-          )}
         </div>
 
         <section id="reviews-section" className="border-t border-stone-200 pt-12 grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-16">
@@ -1057,6 +1038,15 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
         </section>
 
+        {/* Packaging & Making Video */}
+        {product.video_url && (
+          <InlinePackagingVideo
+            videoUrl={product.video_url}
+            thumbnailUrl={product.video_thumbnail || (product.images?.[0] || product.image)}
+            productName={product.name}
+          />
+        )}
+
         {relatedProducts.length > 0 && (
           <section className="space-y-6 pt-12 border-t border-stone-100">
             <h2 className="text-xl font-serif font-bold text-stone-900">
@@ -1071,6 +1061,10 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
         )}
 
         <BlogsSection initialBlogs={initialBlogs} />
+
+        <div className="block md:hidden">
+          <ProductFAQ product={product} />
+        </div>
 
       </div>
     </div>

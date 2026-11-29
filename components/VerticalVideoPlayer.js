@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { FaPlay, FaPause, FaVolumeMute, FaVolumeUp, FaCheckCircle } from "react-icons/fa";
+import { FaPlay, FaPause, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
 import { supabaseLoader } from "../utils/imageHelper";
 
 /**
@@ -268,33 +268,6 @@ export default function InlinePackagingVideo({
               />
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Craftsmanship Highlights under the video */}
-      <div className="space-y-2.5 pt-2 max-w-[340px]">
-        <div className="p-3 rounded-xl bg-stone-50/90 border border-stone-200/70 space-y-1">
-          <div className="flex items-center gap-1.5 text-[#8c6239]">
-            <FaCheckCircle size={12} />
-            <h4 className="text-[11px] font-bold uppercase tracking-wide text-stone-900">
-              Artisanal Decanting
-            </h4>
-          </div>
-          <p className="text-[10px] text-stone-600 font-light leading-relaxed">
-            100% alcohol-free concentrated oil hand-drawn with laboratory precision.
-          </p>
-        </div>
-
-        <div className="p-3 rounded-xl bg-stone-50/90 border border-stone-200/70 space-y-1">
-          <div className="flex items-center gap-1.5 text-[#8c6239]">
-            <FaCheckCircle size={12} />
-            <h4 className="text-[11px] font-bold uppercase tracking-wide text-stone-900">
-              Leak-Proof Velvet Packaging
-            </h4>
-          </div>
-          <p className="text-[10px] text-stone-600 font-light leading-relaxed">
-            Double-sealed caps and protective velvet cushioning for 100% safe transit.
-          </p>
         </div>
       </div>
     </div>
