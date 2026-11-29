@@ -138,11 +138,11 @@ export default function InlinePackagingVideo({
     >
       {/* Header */}
       <div className="space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#8c6239] uppercase tracking-widest bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/60 shadow-xs">
+        {/* <div className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#8c6239] uppercase tracking-widest bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/60 shadow-xs">
           <span className="w-1.5 h-1.5 rounded-full bg-[#8c6239] animate-pulse" />
           Authentic Process
-        </div>
-        <h3 className="text-lg md:text-xl font-serif font-bold text-stone-900 tracking-tight">
+        </div> */}
+        <h3 className="text-lg md:text-xl font-poppins font-bold text-stone-900 tracking-tight">
           Packaging &amp; Making Process
         </h3>
         <p className="text-xs text-stone-500 font-light leading-relaxed">
@@ -177,7 +177,7 @@ export default function InlinePackagingVideo({
               />
 
               {/* Subtle Luxury Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
+              <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
               {/* Top Badge: Packaging Reel */}
               <div className="absolute top-3 left-3 z-20 pointer-events-none">
