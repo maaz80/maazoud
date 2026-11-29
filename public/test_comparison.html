@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ribbon Test Comparison</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      color: #333;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      align-items: center;
+    }
+    h2 { color: white; font-size: 16px; margin-bottom: 8px; text-align: center; }
+    .screen-container {
+      width: 375px;
+      background: white;
+      padding: 16px;
+      border: 2px solid #3b82f6;
+      border-radius: 8px;
+      position: relative;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid #e7e5e4;
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+    }
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1/1;
+      background: #f5f5f4;
+      border-radius: 6px 6px 0 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card-img-wrap img.bottle {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+    }
+    .card-body {
+      padding: 12px;
+    }
+    .cat { font-size: 8px; color: #78716c; text-transform: uppercase; font-weight: 600; }
+    .name { font-size: 12px; font-weight: 600; color: #1c1917; margin: 2px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .price { font-size: 13px; font-weight: 700; color: #1c1917; }
+    .btn { margin-top: 8px; background: #1c1917; color: white; text-align: center; padding: 6px; border-radius: 4px; font-weight: 700; font-size: 10px; text-transform: uppercase; }
+
+    /* --- Variant 1: Original (overflow-visible, w-35, -right-12.5) --- */
+    .v1-card { overflow: visible; }
+    .v1-ribbon {
+      position: absolute;
+      top: -20px;
+      right: -50px;
+      z-index: 30;
+      height: 96px;
+      width: 140px;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    .v1-ribbon img { width: 100%; height: 100%; object-fit: contain; }
+    .v1-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18%;
+      margin-top: -4px;
+      transform: rotate(-7deg);
+      text-align: center;
+      font-size: 7px;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.1;
+      letter-spacing: 0.05em;
+      color: white;
+    }
+
+    /* --- Variant 2: Card with overflow-hidden, ribbon scaled and positioned proportionally --- */
+    .v2-card { overflow: hidden; }
+    .v2-ribbon {
+      position: absolute;
+      top: -12px;
+      right: -32px;
+      z-index: 30;
+      height: 76px;
+      width: 115px;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    .v2-ribbon img { width: 100%; height: 100%; object-fit: contain; }
+    .v2-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16%;
+      margin-top: -3px;
+      transform: rotate(-7deg);
+      text-align: center;
+      font-size: 6.5px;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      color: white;
+    }
+
+    /* --- Variant 3: Card overflow-hidden, ribbon inside corner with w-100 h-68 --- */
+    .v3-card { overflow: hidden; }
+    .v3-ribbon {
+      position: absolute;
+      top: -10px;
+      right: -28px;
+      z-index: 30;
+      height: 70px;
+      width: 105px;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    .v3-ribbon img { width: 100%; height: 100%; object-fit: contain; }
+    .v3-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 15%;
+      margin-top: -3px;
+      transform: rotate(-7deg);
+      text-align: center;
+      font-size: 6px;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.1;
+      letter-spacing: 0.03em;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Original -->
+  <div>
+    <h2>1. Original (Observe how Right Card ribbon overflows outside the blue border)</h2>
+    <div class="screen-container">
+      <div class="grid">
+        <div class="card v1-card">
+          <div class="v1-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v1-text">
+              <span>Inspired by</span>
+              <span>BIN SHAIKH</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_gold_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Silk Oud Perfume</div>
+            <div class="price">Rs. 999</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+        <div class="card v1-card">
+          <div class="v1-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v1-text">
+              <span>Inspired by</span>
+              <span>CREED AVENTUS</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_rose_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Avenue Perfume</div>
+            <div class="price">Rs. 899</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Variant 2 -->
+  <div>
+    <h2>2. Variant 2 (overflow: hidden on card, scaled ribbon 115x76px, top: -12px, right: -32px)</h2>
+    <div class="screen-container">
+      <div class="grid">
+        <div class="card v2-card">
+          <div class="v2-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v2-text">
+              <span>Inspired by</span>
+              <span>BIN SHAIKH</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_gold_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Silk Oud Perfume</div>
+            <div class="price">Rs. 999</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+        <div class="card v2-card">
+          <div class="v2-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v2-text">
+              <span>Inspired by</span>
+              <span>CREED AVENTUS</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_rose_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Avenue Perfume</div>
+            <div class="price">Rs. 899</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Variant 3 -->
+  <div>
+    <h2>3. Variant 3 (overflow: hidden on card, scaled ribbon 105x70px, top: -10px, right: -28px)</h2>
+    <div class="screen-container">
+      <div class="grid">
+        <div class="card v3-card">
+          <div class="v3-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v3-text">
+              <span>Inspired by</span>
+              <span>BIN SHAIKH</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_gold_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Silk Oud Perfume</div>
+            <div class="price">Rs. 999</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+        <div class="card v3-card">
+          <div class="v3-ribbon">
+            <img src="images/inspired-by-ribbon.png" alt="" />
+            <div class="v3-text">
+              <span>Inspired by</span>
+              <span>CREED AVENTUS</span>
+            </div>
+          </div>
+          <div class="card-img-wrap"><img class="bottle" src="oud_bottle_rose_mobile.webp" alt="" /></div>
+          <div class="card-body">
+            <div class="cat">PERFUMES</div>
+            <div class="name">Avenue Perfume</div>
+            <div class="price">Rs. 899</div>
+            <div class="btn">Add to Cart</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

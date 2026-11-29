@@ -97,6 +97,11 @@ export const metadata = {
   },
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }) {
   return (
     <html
@@ -141,7 +146,7 @@ export default function RootLayout({ children }) {
         />
         <link rel="preconnect" href="https://fdfvzzqiyyhxowftegpl.supabase.co" crossOrigin="anonymous" />
       </head>
-      <body className={`${poppins.className} min-h-full flex flex-col bg-white text-stone-900`}>
+      <body className={`${poppins.className} min-h-full flex flex-col bg-white text-stone-900 overflow-x-clip`}>
         {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe
@@ -155,7 +160,7 @@ export default function RootLayout({ children }) {
           <Analytics />
           <ScrollToTop />
           <Navbar />
-          <main className="grow">{children}</main>
+          <main className="grow overflow-x-clip">{children}</main>
           <Footer />
           <CartDrawer />
           <OrdersModal />

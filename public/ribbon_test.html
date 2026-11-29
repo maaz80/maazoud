@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ribbon Test</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #1a1a1a; color: white; font-family: sans-serif; padding: 20px; display: flex; flex-direction: column; gap: 30px; align-items: center; }
+    .screen { width: 375px; background: #f5f5f4; color: #1c1917; padding: 16px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: white; border: 1px solid #e7e5e4; border-radius: 6px; position: relative; display: flex; flex-direction: column; }
+    .img-box { width: 100%; aspect-ratio: 1/1; background: #e0e0e0; border-radius: 6px 6px 0 0; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #777; }
+    .info { padding: 12px; }
+    .title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .price { font-size: 14px; font-weight: 700; }
+
+    /* Approach A: Original */
+    .orig-ribbon {
+      position: absolute;
+      top: -20px;
+      right: -50px;
+      z-index: 30;
+      height: 96px;
+      width: 140px;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+
+    /* Text styling */
+    .ribbon-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18%;
+      margin-top: -4px;
+      transform: rotate(-7deg);
+      text-align: center;
+      font-size: 7px;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.1;
+      letter-spacing: 0.05em;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ribbon Layout Investigation</h1>
+</body>
+</html>

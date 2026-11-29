@@ -34,36 +34,38 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group relative flex flex-col bg-white border border-stone-200 rounded-md overflow-visible hover:shadow-md transition-all h-full font-sans">
+    <div className="group relative flex flex-col bg-white border border-stone-200 rounded-md overflow-hidden hover:shadow-md transition-all h-full font-sans">
 
       {product.inspired_by?.trim() && (
-        <span
-          className="absolute -top-5 -right-12.5 md:-right-17.25 z-30 h-24 w-35 md:w-47.5 rotate-45"
-          title={`Inspired by ${product.inspired_by.trim()}`}
-        >
-          <Image
-            src="/images/inspired-by-ribbon.png"
-            alt=""
-            fill
-            sizes="190px"
-            className="object-contain"
-          />
-          <span className="absolute inset-0 flex items-center justify-center px-[18%] -mt-1 -rotate-7 text-center text-[7px] md:text-[9px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
-            <span className="max-w-full truncate">Inspired by </span>
-            <span>{product.inspired_by.trim()}</span>
+        <div className="absolute top-0 right-0 w-24 h-24 sm:w-28 sm:h-28 overflow-hidden z-30 pointer-events-none rounded-tr-md">
+          <span
+            className="absolute -top-[6px] sm:-top-[8px] -right-[28px] sm:-right-[32px] w-[115px] sm:w-[136px] h-[68px] sm:h-[80px] rotate-45 flex items-center justify-center select-none"
+            title={`Inspired by ${product.inspired_by.trim()}`}
+          >
+            <Image
+              src="/images/inspired-by-ribbon.png"
+              alt=""
+              fill
+              sizes="(max-width: 640px) 115px, 136px"
+              className="object-contain"
+            />
+            <span className="absolute inset-0 flex items-center justify-center px-[16%] -mt-0.5 sm:-mt-1 -rotate-7 text-center text-[6px] sm:text-[7.5px] font-bold uppercase leading-tight tracking-wide text-white flex-col">
+              <span className="max-w-full truncate">Inspired by</span>
+              <span className="max-w-[70px] sm:max-w-[90px] truncate">{product.inspired_by.trim()}</span>
+            </span>
           </span>
-        </span>
+        </div>
       )}
 
       {/* Product Image & Gallery Slider */}
       <Link href={`/product/${product.slug || product.id}`} className="relative aspect-4/4 w-full overflow-hidden rounded-t-md block group/img bg-stone-50 border-b border-stone-100">
         {/* Out of stock badge on top left */}
         {isFullyOutOfStock ? (
-          <span className={`absolute top-3 ${product.inspired_by?.trim() ? 'right-3' : 'left-3'} bg-red-600 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20`}>
+          <span className="absolute top-3 left-3 bg-red-600 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20">
             OUT OF STOCK
           </span>
         ) : isDefaultSizeOutOfStock ? (
-          <span className={`absolute top-3 ${product.inspired_by?.trim() ? 'right-3' : 'left-3'} bg-amber-700 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20`}>
+          <span className="absolute top-3 left-3 bg-amber-700 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20">
             {size.toUpperCase()} OUT OF STOCK
           </span>
         ) : null}
