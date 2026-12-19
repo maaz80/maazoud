@@ -3,7 +3,7 @@ import HomeClient from "./HomeClient";
 import { supabase } from "../utils/supabase";
 import { sortProductsBySequence, isPerfumeProduct, getAvailableSizes, getSizePrice } from "../utils/productHelper";
 
-export const revalidate = 60; // Dynamic rendering or revalidate as needed
+export const revalidate = 300; // Revalidate catalog every 5 minutes to reduce DB egress
 
 export const metadata = {
   title: "Maaz Oud | Best Oud Attar & Premium Perfume Oils in India",

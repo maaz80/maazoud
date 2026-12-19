@@ -62,12 +62,21 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
     categoriesLoading,
     productsLoading,
     fetchGlobalCategories,
-    fetchGlobalProducts
+    fetchGlobalProducts,
+    hydrateCatalog
   } = useCart();
 
-  // Load Categories & Products from global context cache on mount
+  // Hydrate context from SSR data and only fetch client-side if SSR had no rows
   useEffect(() => {
-    Promise.all([fetchGlobalCategories(), fetchGlobalProducts()]);
+    hydrateCatalog({
+      banners: initialBanners,
+      categories: initialCategories,
+      products: initialProducts
+    });
+    const missing = [];
+    if (!initialCategories || initialCategories.length === 0) missing.push(fetchGlobalCategories());
+    if (!initialProducts || initialProducts.length === 0) missing.push(fetchGlobalProducts());
+    if (missing.length > 0) Promise.all(missing);
   }, []);
 
   const categories = globalCategories.length > 0 

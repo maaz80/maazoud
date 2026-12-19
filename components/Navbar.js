@@ -32,10 +32,6 @@ export default function Navbar() {
   const profileMenuRef = useRef(null);
 
   useEffect(() => {
-    fetchGlobalProducts();
-  }, []);
-
-  useEffect(() => {
     const handleOutsideClick = (e) => {
       if (
         (desktopRef.current && !desktopRef.current.contains(e.target)) &&
@@ -51,14 +47,21 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  const filterProductsForSearch = (list, rawVal) => {
+    const query = rawVal.toLowerCase().trim();
+    return list.filter(prod => prod.name.toLowerCase().includes(query)).slice(0, 5);
+  };
+
   const handleSearchChange = (val) => {
     setSearchQuery(val);
     if (val.trim().length >= 2) {
-      const query = val.toLowerCase().trim();
-      const filtered = globalProducts.filter(prod =>
-        prod.name.toLowerCase().includes(query)
-      ).slice(0, 5);
-      setSuggestions(filtered);
+      if (globalProducts.length > 0) {
+        setSuggestions(filterProductsForSearch(globalProducts, val));
+      } else {
+        fetchGlobalProducts().then((prods) => {
+          setSuggestions(filterProductsForSearch(prods || [], val));
+        });
+      }
     } else {
       setSuggestions([]);
     }
@@ -114,7 +117,8 @@ export default function Navbar() {
                 alt={prod.name}
                 width={40}
                 height={40}
-                unoptimized={true}
+                quality={60}
+                sizes="40px"
                 className="w-10 h-10 object-cover rounded border border-stone-100 bg-stone-50 shrink-0"
               />
               <div className="flex-1 min-w-0">
@@ -170,6 +174,7 @@ export default function Navbar() {
                   type="text"
                   placeholder="Search premium attars..."
                   value={searchQuery}
+                  onFocus={() => fetchGlobalProducts()}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   className="w-full bg-stone-50 border border-stone-200 rounded-md py-2 pl-4 pr-18 text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-[#8c6239] focus:border-[#8c6239] text-sm transition-all"
                 />
@@ -199,7 +204,9 @@ export default function Navbar() {
 
             <button
               onClick={() => {
-                setMobileSearchOpen(!mobileSearchOpen);
+                const opening = !mobileSearchOpen;
+                setMobileSearchOpen(opening);
+                if (opening) fetchGlobalProducts();
                 setSearchQuery("");
                 setSuggestions([]);
               }}

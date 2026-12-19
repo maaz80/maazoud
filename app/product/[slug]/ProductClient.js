@@ -6,7 +6,7 @@ import Image from "next/image";
 import { PRODUCTS } from "../../../utils/mockData";
 import ProductCard from "../../../components/ProductCard";
 import BlogsSection from "../../../components/BlogsSection";
-import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../../../utils/imageHelper";
+import { getImageAlt, getOptimizedImageUrl } from "../../../utils/imageHelper";
 import { useCart } from "../../../context/CartContext";
 import { FaArrowLeft, FaArrowRight, FaStar, FaRegStar, FaShoppingBag, FaPlus, FaMinus, FaPlay } from "react-icons/fa";
 import { supabase } from "../../../utils/supabase";
@@ -71,7 +71,16 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
   const [selectedSize, setSelectedSize] = useState(initialSizes[0] || (isPerfumeProduct(initialProduct) ? "50ml" : "3ml"));
   const [loading, setLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [loadedImageIndices, setLoadedImageIndices] = useState([0]);
   const gallery = product ? ((product.images && product.images.length > 0) ? product.images : [product.image]) : [];
+
+  const selectGalleryImage = (target) => {
+    setActiveImageIndex((prev) => {
+      const next = typeof target === "function" ? target(prev) : target;
+      setLoadedImageIndices((indices) => (indices.includes(next) ? indices : [...indices, next]));
+      return next;
+    });
+  };
 
   const touchStartXRef = React.useRef(null);
   const handleTouchStart = (e) => {
@@ -83,9 +92,9 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
     const diff = touchStartXRef.current - touchEndX;
     if (Math.abs(diff) > 40 && gallery.length > 1) {
       if (diff > 0) {
-        setActiveImageIndex((prev) => (prev === gallery.length - 1 ? 0 : prev + 1));
+        selectGalleryImage((prev) => (prev === gallery.length - 1 ? 0 : prev + 1));
       } else {
-        setActiveImageIndex((prev) => (prev === 0 ? gallery.length - 1 : prev - 1));
+        selectGalleryImage((prev) => (prev === 0 ? gallery.length - 1 : prev - 1));
       }
     }
     touchStartXRef.current = null;
@@ -595,15 +604,17 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
               >
                 {gallery.map((img, idx) => (
                   <div key={idx} className="w-full h-full shrink-0 relative flex items-center justify-center">
-                    <Image
-                      loader={supabaseLoader}
-                      src={img}
-                      alt={getImageAlt(img, `${product.name} image ${idx + 1}`)}
-                      fill
-                      priority={idx === 0}
-                      sizes="(max-width: 768px) 100vw, 640px"
-                      className="object-contain w-full h-full"
-                    />
+                    {(idx === 0 || idx === activeImageIndex || loadedImageIndices.includes(idx)) && (
+                      <Image
+                        src={getOptimizedImageUrl(img)}
+                        alt={getImageAlt(img, `${product.name} image ${idx + 1}`)}
+                        fill
+                        quality={75}
+                        priority={idx === 0}
+                        sizes="(max-width: 768px) 100vw, 640px"
+                        className="object-contain w-full h-full"
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -611,14 +622,14 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
               {gallery.length > 1 && (
                 <>
                   <button
-                    onClick={() => setActiveImageIndex((prev) => (prev === 0 ? gallery.length - 1 : prev - 1))}
+                    onClick={() => selectGalleryImage((prev) => (prev === 0 ? gallery.length - 1 : prev - 1))}
                     className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-[#8c6239] hover:text-white rounded-full text-black transition-all shadow-md opacity-90 md:opacity-0 md:group-hover:opacity-100 cursor-pointer z-10"
                     aria-label="Previous image"
                   >
                     <FaArrowLeft size={10} />
                   </button>
                   <button
-                    onClick={() => setActiveImageIndex((prev) => (prev === gallery.length - 1 ? 0 : prev + 1))}
+                    onClick={() => selectGalleryImage((prev) => (prev === gallery.length - 1 ? 0 : prev + 1))}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-[#8c6239] hover:text-white rounded-full text-black transition-all shadow-md opacity-90 md:opacity-0 md:group-hover:opacity-100 cursor-pointer z-10"
                     aria-label="Next image"
                   >
@@ -639,17 +650,18 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                 {gallery.map((img, idx) => (
                   <button
                     key={idx}
-                    onClick={() => setActiveImageIndex(idx)}
+                    onClick={() => selectGalleryImage(idx)}
                     className={`w-14 h-14 rounded border overflow-hidden bg-stone-50 shrink-0 transition-all cursor-pointer ${activeImageIndex === idx
                       ? "border-[#8c6239] ring-1 ring-[#8c6239]"
                       : "border-stone-200 hover:border-stone-400"
                       }`}
                   >
                     <Image
-                      loader={supabaseLoader}
-                      src={img}
+                      src={getOptimizedImageUrl(img)}
                       width={56}
                       height={64}
+                      quality={60}
+                      sizes="56px"
                       className="w-full h-full object-contain"
                       alt={getImageAlt(img, `${product.name} thumbnail ${idx + 1}`)}
                     />

@@ -23,13 +23,17 @@ export const getImageAlt = (url, fallback = "Maaz Oud Fragrance") => {
 
 export const getOptimizedImageUrl = (url, width) => {
   if (!url || typeof url !== 'string') return url;
-  
-  // If it's a Supabase storage URL, dynamically resize it to target width and transform to webp with quality 50
-  if (url.includes("supabase.co/storage/v1/object/public/")) {
-    const renderUrl = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-    return `${renderUrl}?width=${width}&resize=contain&format=webp&quality=50`;
+
+  // Normalize any Supabase render transform URL back to the canonical public object URL
+  // so Next.js /_next/image caches a single upstream fetch at the edge (minimumCacheTTL).
+  if (url.includes("supabase.co/storage/v1/render/image/public/")) {
+    return url.replace("/storage/v1/render/image/public/", "/storage/v1/object/public/").split("?")[0];
   }
-  
+
+  if (url.includes("supabase.co/storage/v1/object/public/")) {
+    return url;
+  }
+
   // For local images, if width is 200 or less, we can return the mobile version
   if (url.startsWith("/images/") && (url.endsWith(".webp") || url.endsWith(".jpg") || url.endsWith(".png") || url.endsWith(".jpeg"))) {
     if (width && width <= 200 && !url.includes("_mobile")) {
@@ -39,19 +43,17 @@ export const getOptimizedImageUrl = (url, width) => {
       return `${base}_mobile${ext}`;
     }
   }
-  
+
   return url;
 };
 
 export const getImageSrcSet = (url) => {
   if (!url || typeof url !== 'string') return undefined;
-  
-  // For Supabase storage URL (Generate 160w, 320w and 640w sizes in WebP format with quality 50)
-  if (url.includes("supabase.co/storage/v1/object/public/")) {
-    const renderUrl = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-    return `${renderUrl}?width=160&resize=contain&format=webp&quality=50 160w, ${renderUrl}?width=320&resize=contain&format=webp&quality=50 320w, ${renderUrl}?width=640&resize=contain&format=webp&quality=50 640w`;
+
+  if (url.includes("supabase.co/storage/v1/")) {
+    return undefined;
   }
-  
+
   // Local images under /images/ (Map to 160w and 320w for mobile-version, and 640w for standard version)
   if (url.startsWith("/images/") && (url.endsWith(".webp") || url.endsWith(".jpg") || url.endsWith(".png") || url.endsWith(".jpeg"))) {
     if (url.includes("_mobile")) {
@@ -62,17 +64,15 @@ export const getImageSrcSet = (url) => {
     const ext = url.substring(dotIndex);
     return `${base}_mobile${ext} 160w, ${base}_mobile${ext} 320w, ${url} 640w`;
   }
-  
+
   return undefined;
 };
 
 export const getBannerSrcSet = (url) => {
   if (!url || typeof url !== 'string') return undefined;
-  
-  // For Supabase storage URL (Generate 600w, 900w and 1200w sizes in WebP format with quality 50)
-  if (url.includes("supabase.co/storage/v1/object/public/")) {
-    const renderUrl = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-    return `${renderUrl}?width=600&resize=contain&format=webp&quality=50 600w, ${renderUrl}?width=900&resize=contain&format=webp&quality=50 900w, ${renderUrl}?width=1200&resize=contain&format=webp&quality=50 1200w`;
+
+  if (url.includes("supabase.co/storage/v1/")) {
+    return undefined;
   }
 
   // Local banners under /images/
@@ -85,18 +85,13 @@ export const getBannerSrcSet = (url) => {
     const ext = url.substring(dotIndex);
     return `${base}_mobile${ext} 600w, ${url} 900w, ${url} 1200w`;
   }
-  
+
   return undefined;
 };
 
-export const supabaseLoader = ({ src, width, quality }) => {
-  if (!src || typeof src !== 'string') return src;
-
-  if (src.includes("supabase.co/storage/v1/object/public/")) {
-    const renderUrl = src.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-    return `${renderUrl}?width=${width}&resize=contain&format=webp&quality=${quality || 50}`;
-  }
-
-  return src;
-};
+/**
+ * Legacy passthrough kept for import compatibility; components should omit the
+ * custom loader prop so Next.js /_next/image caches images at the Vercel edge.
+ */
+export const supabaseLoader = ({ src }) => src;
 

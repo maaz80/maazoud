@@ -7,7 +7,7 @@ import { FaArrowLeft, FaCalendarAlt, FaClock } from "react-icons/fa";
 import { supabase } from "../../../utils/supabase";
 import BlogsSection from "../../../components/BlogsSection";
 import ProductCard from "../../../components/ProductCard";
-import { getImageAlt } from "../../../utils/imageHelper";
+import { getImageAlt, getOptimizedImageUrl } from "../../../utils/imageHelper";
 
 export default function BlogClient({ slug, initialBlog, initialBlogs, initialProducts = [] }) {
   const [blog, setBlog] = useState(initialBlog || null);
@@ -161,9 +161,10 @@ export default function BlogClient({ slug, initialBlog, initialBlogs, initialPro
         {/* Cover Image */}
         <div className="relative aspect-video w-full rounded-md border border-stone-200 overflow-hidden bg-stone-50 shadow-sm">
           <Image
-            src={blog.image}
+            src={getOptimizedImageUrl(blog.image)}
             alt={getImageAlt(blog.image, blog.title)}
             fill
+            quality={75}
             priority
             fetchPriority="high"
             sizes="(max-width: 768px) 100vw, 1080px"

@@ -14,7 +14,7 @@ import {
 } from "react-icons/fa";
 import Image from "next/image";
 import { useCart } from "../context/CartContext";
-import { getOptimizedImageUrl, supabaseLoader } from "../utils/imageHelper";
+import { getOptimizedImageUrl } from "../utils/imageHelper";
 
 function FlipkartTrackingTimeline({ order }) {
   const [trackingData, setTrackingData] = useState(null);
@@ -434,11 +434,12 @@ export default function OrdersModal() {
                       <div key={item.cartItemId || idx} className="flex justify-between items-center gap-2 text-xs">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <Image
-                            loader={supabaseLoader}
-                            src={item.product?.image || "/images/placeholder.jpg"}
+                            src={getOptimizedImageUrl(item.product?.image || "/images/placeholder.jpg")}
                             alt={item.product?.name || "Oud Product"}
                             width={40}
                             height={48}
+                            quality={60}
+                            sizes="40px"
                             className="w-10 h-12 object-cover rounded bg-white border border-stone-200 shrink-0"
                           />
                           <div className="min-w-0 flex-1">

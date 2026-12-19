@@ -3,7 +3,7 @@ import CategoryClient from "./CategoryClient";
 import { supabase } from "../../../utils/supabase";
 import { sortProductsBySequence, isPerfumeProduct, getAvailableSizes, getSizePrice } from "../../../utils/productHelper";
 
-export const revalidate = 60; // Dynamic server rendering or revalidation as needed
+export const revalidate = 300; // Revalidate category pages every 5 minutes to reduce DB egress
 
 export async function generateStaticParams() {
   try {

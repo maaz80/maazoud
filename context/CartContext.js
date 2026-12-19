@@ -30,6 +30,18 @@ export function CartProvider({ children }) {
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [productsLoading, setProductsLoading] = useState(false);
 
+  const hydrateCatalog = ({ banners, categories, products } = {}) => {
+    if (Array.isArray(banners) && banners.length > 0 && globalBanners.length === 0) {
+      setGlobalBanners(banners);
+    }
+    if (Array.isArray(categories) && categories.length > 0 && globalCategories.length === 0) {
+      setGlobalCategories(categories);
+    }
+    if (Array.isArray(products) && products.length > 0 && globalProducts.length === 0) {
+      setGlobalProducts(products);
+    }
+  };
+
   const fetchGlobalBanners = async (force = false) => {
     if (globalBanners.length > 0 && !force) return globalBanners;
     setBannersLoading(true);
@@ -640,6 +652,7 @@ export function CartProvider({ children }) {
         fetchGlobalBanners,
         fetchGlobalCategories,
         fetchGlobalProducts,
+        hydrateCatalog,
       }}
     >
       {children}

@@ -2,7 +2,7 @@ import React from "react";
 import BlogClient from "./BlogClient";
 import { supabase } from "../../../utils/supabase";
 
-export const revalidate = 60; // Dynamic server rendering
+export const revalidate = 300; // Revalidate blog articles every 5 minutes
 
 export async function generateStaticParams() {
   try {

@@ -4,7 +4,7 @@ import { supabase } from "../../../utils/supabase";
 import { PRODUCTS } from "../../../utils/mockData";
 import { isPerfumeProduct, getAvailableSizes, getSizePrice } from "../../../utils/productHelper";
 
-export const revalidate = 0; // Always load the latest product inventory
+export const revalidate = 60; // Cache product pages briefly to avoid repeated DB queries per request
 
 export async function generateStaticParams() {
   try {

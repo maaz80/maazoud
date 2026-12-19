@@ -4,18 +4,31 @@ import React, { useState, useEffect } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import Link from "next/link";
 import Image from "next/image";
-import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../utils/imageHelper";
+import { getImageAlt, getOptimizedImageUrl } from "../utils/imageHelper";
 import { useCart } from "../context/CartContext";
 import { BANNERS } from "../utils/mockData";
 
 export default function Carousel({ initialBanners = [] }) {
-  const { globalBanners, bannersLoading, fetchGlobalBanners } = useCart();
+  const { globalBanners, bannersLoading, fetchGlobalBanners, hydrateCatalog } = useCart();
   const [current, setCurrent] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState([0]);
 
-  // Fetch banners from Supabase dynamically via global context cache
+  // Only fetch banners client-side if SSR did not already provide them
   useEffect(() => {
-    fetchGlobalBanners();
-  }, []);
+    if (initialBanners && initialBanners.length > 0) {
+      hydrateCatalog({ banners: initialBanners });
+    } else {
+      fetchGlobalBanners();
+    }
+  }, [initialBanners?.length]);
+
+  const goToSlide = (target) => {
+    setCurrent((prev) => {
+      const next = typeof target === "function" ? target(prev) : target;
+      setLoadedSlides((slides) => (slides.includes(next) ? slides : [...slides, next]));
+      return next;
+    });
+  };
 
   const banners = globalBanners.length > 0 
     ? globalBanners 
@@ -26,17 +39,17 @@ export default function Carousel({ initialBanners = [] }) {
   useEffect(() => {
     if (banners.length <= 1) return;
     const timer = setInterval(() => {
-      setCurrent((prev) => (prev === banners.length - 1 ? 0 : prev + 1));
+      goToSlide((prev) => (prev === banners.length - 1 ? 0 : prev + 1));
     }, 6000);
     return () => clearInterval(timer);
   }, [banners]);
 
   const nextSlide = () => {
-    setCurrent((prev) => (prev === banners.length - 1 ? 0 : prev + 1));
+    goToSlide((prev) => (prev === banners.length - 1 ? 0 : prev + 1));
   };
 
   const prevSlide = () => {
-    setCurrent((prev) => (prev === 0 ? banners.length - 1 : prev - 1));
+    goToSlide((prev) => (prev === 0 ? banners.length - 1 : prev - 1));
   };
 
   if (loading) {
@@ -63,16 +76,18 @@ export default function Carousel({ initialBanners = [] }) {
           {banners.map((banner, index) => {
             const content = (
               <div className="w-full h-full shrink-0 relative flex items-center cursor-pointer">
-                <Image 
-                  loader={supabaseLoader}
-                  src={banner.image} 
-                  alt={getImageAlt(banner.image, banner.title || "Banner Image")} 
-                  fill
-                  priority={index === 0}
-                  fetchPriority={index === 0 ? "high" : "low"}
-                  sizes="(max-width: 1280px) 100vw, 1280px"
-                  className="absolute inset-0 w-full h-full object-cover" 
-                />
+                {(index === 0 || index === current || loadedSlides.includes(index)) && (
+                  <Image 
+                    src={getOptimizedImageUrl(banner.image)} 
+                    alt={getImageAlt(banner.image, banner.title || "Banner Image")} 
+                    fill
+                    quality={75}
+                    priority={index === 0}
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    sizes="(max-width: 1280px) 100vw, 1280px"
+                    className="absolute inset-0 w-full h-full object-cover" 
+                  />
+                )}
               </div>
             );
 
@@ -114,7 +129,7 @@ export default function Carousel({ initialBanners = [] }) {
             {banners.map((_, index) => (
               <button 
                 key={index}
-                onClick={() => setCurrent(index)}
+                onClick={() => goToSlide(index)}
                 className="w-8 h-8 flex items-center justify-center cursor-pointer focus:outline-none"
                 aria-label={`Go to slide ${index + 1}`}
               >

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "../context/CartContext";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
-import { getImageAlt, getOptimizedImageUrl, supabaseLoader } from "../utils/imageHelper";
+import { getImageAlt, getOptimizedImageUrl } from "../utils/imageHelper";
 import { isProductFullyOutOfStock, isSizeOutOfStock } from "../utils/productHelper";
 export default function ProductCard({ product }) {
   const { cart, addToCart } = useCart();
@@ -13,6 +13,11 @@ export default function ProductCard({ product }) {
   const isAdded = cart.some(item => item.cartItemId === `${product.id}-${size}`);
 
   const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState([0]);
+
+  const markSlideLoaded = (idx) => {
+    setLoadedSlides((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+  };
 
   // Stock evaluation
   const isFullyOutOfStock = isProductFullyOutOfStock(product);
@@ -24,13 +29,21 @@ export default function ProductCard({ product }) {
   const handlePrevImg = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setActiveImgIndex(prev => (prev === 0 ? gallery.length - 1 : prev - 1));
+    setActiveImgIndex((prev) => {
+      const next = prev === 0 ? gallery.length - 1 : prev - 1;
+      markSlideLoaded(next);
+      return next;
+    });
   };
 
   const handleNextImg = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setActiveImgIndex(prev => (prev === gallery.length - 1 ? 0 : prev + 1));
+    setActiveImgIndex((prev) => {
+      const next = prev === gallery.length - 1 ? 0 : prev + 1;
+      markSlideLoaded(next);
+      return next;
+    });
   };
 
   return (
@@ -75,14 +88,16 @@ export default function ProductCard({ product }) {
         >
           {gallery.map((img, idx) => (
             <div key={idx} className="w-full h-full shrink-0 relative">
-              <Image
-                loader={supabaseLoader}
-                src={img}
-                alt={getImageAlt(img, `${product.name} image ${idx + 1}`)}
-                fill
-                sizes="(max-width: 640px) 160px, 320px"
-                className={`object-cover w-full h-full ${isFullyOutOfStock ? "opacity-75 grayscale-[20%]" : ""}`}
-              />
+              {(idx === 0 || loadedSlides.includes(idx)) && (
+                <Image
+                  src={getOptimizedImageUrl(img)}
+                  alt={getImageAlt(img, `${product.name} image ${idx + 1}`)}
+                  fill
+                  quality={60}
+                  sizes="(max-width: 640px) 160px, 320px"
+                  className={`object-cover w-full h-full ${isFullyOutOfStock ? "opacity-75 grayscale-[20%]" : ""}`}
+                />
+              )}
             </div>
           ))}
         </div>

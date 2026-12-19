@@ -6,7 +6,7 @@ import { supabase } from "../../utils/supabase";
 import { getImageAlt, getOptimizedImageUrl } from "../../utils/imageHelper";
 import ProductCard from "../../components/ProductCard";
 
-export const revalidate = 60; // Dynamic server rendering with 1 min cache
+export const revalidate = 300; // Revalidate blog index every 5 minutes
 
 export const metadata = {
   title: "Maaz Oud Journal | Perfume Guides, Oud Heritage & Attar Tips",

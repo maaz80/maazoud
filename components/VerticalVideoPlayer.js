@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { FaPlay, FaPause, FaVolumeMute, FaVolumeUp } from "react-icons/fa";
-import { supabaseLoader } from "../utils/imageHelper";
 
 /**
  * Parses video URL to determine provider (Direct MP4/WebM, Instagram Reel, YouTube Shorts)

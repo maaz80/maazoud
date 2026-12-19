@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { FaQuoteLeft, FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import { getOptimizedImageUrl, supabaseLoader } from "../utils/imageHelper";
+import { getOptimizedImageUrl } from "../utils/imageHelper";
 
 export default function TestimonialSlider({ testimonials = [] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,10 +85,11 @@ export default function TestimonialSlider({ testimonials = [] }) {
               <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-2 border-[#c7a17a] p-1 mb-6 shadow-[0_0_20px_rgba(140,98,57,0.3)]">
                 <div className="w-full h-full relative rounded-full overflow-hidden">
                   <Image 
-                    loader={supabaseLoader}
-                    src={data[currentIndex]?.image || "https://ui-avatars.com/api/?name=Guest&background=8c6239&color=fff"} 
+                    src={getOptimizedImageUrl(data[currentIndex]?.image) || "https://ui-avatars.com/api/?name=Guest&background=8c6239&color=fff"} 
                     alt={data[currentIndex]?.name}
                     fill
+                    quality={60}
+                    sizes="96px"
                     className="object-cover"
                   />
                 </div>
