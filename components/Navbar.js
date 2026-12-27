@@ -24,12 +24,38 @@ export default function Navbar() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [navVisible, setNavVisible] = useState(true);
 
   const [suggestions, setSuggestions] = useState([]);
 
   const desktopRef = useRef(null);
   const mobileRef = useRef(null);
   const profileMenuRef = useRef(null);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    lastScrollYRef.current = typeof window !== "undefined" ? Math.max(0, window.scrollY || 0) : 0;
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY || 0);
+      if (currentY <= 48) {
+        setNavVisible(true);
+        lastScrollYRef.current = currentY;
+        return;
+      }
+      const delta = currentY - lastScrollYRef.current;
+      if (delta > 8) {
+        setNavVisible(false);
+        lastScrollYRef.current = currentY;
+      } else if (delta < -3) {
+        setNavVisible(true);
+        lastScrollYRef.current = currentY;
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const showNavbar = navVisible || mobileSearchOpen || profileMenuOpen || suggestions.length > 0;
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -141,7 +167,11 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full transition-all duration-300">
+    <header
+      className={`sticky top-0 z-50 w-full transition-transform duration-300 ease-out will-change-transform ${
+        showNavbar ? "translate-y-0" : "-translate-y-full pointer-events-none"
+      }`}
+    >
       {/* Top Announcement Strip */}
       <div className="bg-[#8c6239] text-[#FAF8F5] text-[9px] sm:text-[11px] tracking-[0.14em] sm:tracking-[0.18em] uppercase py-1.5 sm:py-2 overflow-hidden font-medium">
         <style>{`@keyframes maazMarqueeLtr { 0% { transform: translateX(-50%); } 100% { transform: translateX(0%); } }`}</style>
