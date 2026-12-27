@@ -12,7 +12,7 @@ export default function CategoryCard({ category }) {
       className="group block overflow-hidden text-center cursor-pointer"
     >
       {/* Category Image Container */}
-      <div className="relative aspect-square w-full bg-stone-100 overflow-hidden rounded sm:rounded-md md:rounded-lg border border-stone-200 transition-all group-hover:border-[#8c6239] group-hover:shadow-md">
+      <div className="relative aspect-square w-full bg-[#F3ECE7] overflow-hidden rounded-xl sm:rounded-2xl border border-[#E8DFD8] transition-all duration-300 group-hover:border-[#8c6239] group-hover:shadow-[0_12px_28px_-16px_rgba(140,98,57,0.35)]">
         <Image
           src={getOptimizedImageUrl(category.image)}
           alt={getImageAlt(category.image, category.name)}
@@ -23,12 +23,11 @@ export default function CategoryCard({ category }) {
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {/* Soft elegant overlay */}
-        <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div className="absolute inset-0 bg-[#1E191B]/5 opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
 
-
       {/* Category Name below */}
-      <h3 className="mt-1 sm:mt-2 md:mt-3 text-[8px] min-[360px]:text-[8.5px] min-[400px]:text-[9.5px] sm:text-xs md:text-sm font-semibold uppercase tracking-tight sm:tracking-normal md:tracking-wider text-stone-900 group-hover:text-[#8c6239] transition-colors leading-[1.15] sm:leading-tight px-0.5">
+      <h3 className="mt-1.5 sm:mt-2.5 text-[9px] min-[360px]:text-[9.5px] sm:text-xs md:text-sm font-semibold tracking-tight sm:tracking-normal md:tracking-wide text-[#1E191B] group-hover:text-[#8c6239] transition-colors leading-[1.15] sm:leading-tight px-0.5">
         {category.name}
       </h3>
     </Link>

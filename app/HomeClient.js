@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, useRef } from "react";
+import React, { useState, useEffect, Suspense, useRef, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Carousel from "../components/Carousel";
 import CategoryCard from "../components/CategoryCard";
@@ -10,7 +10,7 @@ import FeaturesSection from "../components/FeaturesSection";
 import BrandStory from "../components/BrandStory";
 import TestimonialSlider from "../components/TestimonialSlider";
 import { CATEGORIES, PRODUCTS } from "../utils/mockData";
-import { FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
+import { FaChevronLeft, FaChevronRight, FaTimes, FaSlidersH, FaChevronDown, FaCheck } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
 
 // Category Skeleton Loader
@@ -52,9 +52,25 @@ function SearchQueryListener({ onSearchChange }) {
 
 function HomeContent({ initialBanners, initialCategories, initialProducts, initialTestimonials, initialBlogs }) {
   const productsRef = useRef(null);
+  const sortMenuRef = useRef(null);
 
-  const [currentPage, setCurrentPage] = useState(1);
   const [filterSearch, setFilterSearch] = useState("");
+  const [sortBy, setSortBy] = useState("featured");
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target)) {
+        setSortMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+  const filterKey = `${filterSearch}|${sortBy}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const currentPage = pageState.key === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page) => setPageState({ key: filterKey, page });
   
   const {
     globalCategories,
@@ -92,25 +108,31 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
                   (!initialCategories || initialCategories.length === 0) &&
                   (!initialProducts || initialProducts.length === 0);
 
-  // Reset page on new search
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filterSearch]);
-
-  // Filter products based on search
-  const filteredProducts = products.filter((product) => {
-    if (!filterSearch) return true;
+  // Filter & sort products
+  const filteredProducts = useMemo(() => {
     const query = filterSearch.toLowerCase();
-    return (
-      product.name.toLowerCase().includes(query) ||
-      (product.description && product.description.toLowerCase().includes(query)) ||
-      (product.category && (
-        Array.isArray(product.category)
-          ? product.category.some(c => c.toLowerCase().includes(query))
-          : product.category.toLowerCase().includes(query)
-      ))
-    );
-  });
+    const list = products.filter((product) => {
+      if (!query) return true;
+      const catArr = Array.isArray(product.category)
+        ? product.category
+        : product.category
+          ? [product.category]
+          : [];
+      return (
+        product.name.toLowerCase().includes(query) ||
+        (product.description && product.description.toLowerCase().includes(query)) ||
+        catArr.some((c) => String(c).toLowerCase().includes(query))
+      );
+    });
+
+    if (sortBy === "price_asc") {
+      return [...list].sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    }
+    if (sortBy === "price_desc") {
+      return [...list].sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    }
+    return list;
+  }, [products, filterSearch, sortBy]);
 
   // Pagination configurations
   const productsPerPage = 8;
@@ -133,84 +155,143 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
   };
 
   return (
-    <div className="bg-white font-sans">
+    <div className="bg-[#FAF8F5] font-sans">
       <Suspense fallback={null}>
         <SearchQueryListener onSearchChange={setFilterSearch} />
       </Suspense>
       {/* 1. Hero Carousel */}
-      <Carousel initialBanners={initialBanners} />
+      {!filterSearch && <Carousel initialBanners={initialBanners} />}
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-12 space-y-6 md:space-y-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-10 space-y-8 md:space-y-14">
         <h1 className="sr-only">Maaz Oud | Best Arabic Oud & Luxury Premium Attars below Rs.200</h1>
         
         {/* 2. Categories Section */}
-        <section className="space-y-4 md:space-y-8 mt-2 md:mt-0">
-          <div className="text-start md:text-center space-y-2">
-            <h2 className="text-xl md:text-3xl font-semibold text-stone-900 tracking-wide">
-              Shop by Category
-            </h2>
-            <div className="w-16 h-0.5 bg-[#8c6239] mr-auto md:mx-auto" />
-            {/* <p className="text-xs text-stone-600 max-w-md mx-auto leading-relaxed">
-              Explore our curated ranges meticulously blended for diverse preferences and seasons.
-            </p> */}
-          </div>
-
-          {loading ? (
-            <CategorySkeleton />
-          ) : (
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5 md:gap-5 lg:gap-6 max-w-4xl md:max-w-5xl mx-auto">
-              {categories.map((category) => (
-                <CategoryCard key={category.id} category={category} />
-              ))}
+        {!filterSearch && (
+          <section className="space-y-4 md:space-y-7 mt-1 md:mt-0">
+            <div className="text-start md:text-center space-y-1">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#8c6239] block">
+                Curated Ranges
+              </span>
+              <h2 className="text-xl md:text-3xl font-semibold text-[#1E191B] tracking-wide">
+                Shop by Category
+              </h2>
             </div>
-          )}
-        </section>
+
+            {loading ? (
+              <CategorySkeleton />
+            ) : (
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-3.5 md:gap-5 lg:gap-6 max-w-4xl md:max-w-5xl mx-auto">
+                {categories.map((category) => (
+                  <CategoryCard key={category.id} category={category} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* 3. Products Section */}
-        <section ref={productsRef} id="products" className="space-y-8 pt-0 md:pt-8 border-none md:border-t border-stone-100">
+        <section ref={productsRef} id="products" className="space-y-7 sm:space-y-9 pt-2 md:pt-8 border-t border-[#E8DFD8]">
           
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 pb-3 md:pb-5">
-            <div>
-              <h2 className="text-xl md:text-2xl font-semibold text-stone-900">
-                {filterSearch ? `Search Results for "${filterSearch}"` : "Our Attar Collection"}
+          <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-1">
+            <div className="min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#8c6239] block truncate">
+                {filterSearch ? "Search Results" : "Signature Creations"}
+              </span>
+              <h2 className="text-lg sm:text-xl md:text-3xl font-semibold text-[#1E191B] mt-0.5 truncate">
+                {filterSearch ? `Matching "${filterSearch}"` : "Our Attar Collection"}
               </h2>
-              <p className="text-xs text-stone-600 mt-1">
+              <p className="text-[11px] sm:text-xs text-[#63585C] mt-0.5">
                 Showing {filteredProducts.length} premium creations
               </p>
             </div>
 
-            {/* Clear Search Button if active */}
-            {filterSearch && (
-              <button
-                onClick={clearSearchFilter}
-                className="flex items-center gap-2 self-start md:self-auto px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold rounded transition-all cursor-pointer"
-              >
-                <FaTimes size={12} />
-                Clear Search
-              </button>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {filterSearch && (
+                <button
+                  onClick={clearSearchFilter}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-[#F3ECE7] hover:bg-[#E8DFD8] text-[#8c6239] text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all cursor-pointer"
+                >
+                  <FaTimes size={11} />
+                  <span className="hidden sm:inline">Clear Search</span>
+                  <span className="sm:hidden">Clear</span>
+                </button>
+              )}
+
+              <div ref={sortMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSortMenuOpen((prev) => !prev)}
+                  aria-label="Sort attars"
+                  aria-expanded={sortMenuOpen}
+                  className="inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white border border-[#E8DFD8] hover:border-[#8c6239] text-[11px] sm:text-xs font-semibold text-[#1E191B] whitespace-nowrap transition-colors cursor-pointer shadow-2xs"
+                >
+                  <FaSlidersH size={12} className="text-[#8c6239]" />
+                  <span>
+                    {sortBy === "price_asc"
+                      ? "Price: Low to High"
+                      : sortBy === "price_desc"
+                        ? "Price: High to Low"
+                        : "Featured"}
+                  </span>
+                  <FaChevronDown
+                    size={10}
+                    className={`text-[#8C7F84] transition-transform duration-200 ${sortMenuOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {sortMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white border border-[#E8DFD8] shadow-xl py-1.5 z-40 overflow-hidden">
+                    {[
+                      { value: "featured", label: "Featured" },
+                      { value: "price_asc", label: "Price: Low to High" },
+                      { value: "price_desc", label: "Price: High to Low" },
+                    ].map((opt) => {
+                      const active = sortBy === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setSortBy(opt.value);
+                            setSortMenuOpen(false);
+                          }}
+                          className={`w-full px-4 py-2.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#F3ECE7] text-[#8c6239] font-bold"
+                              : "text-[#4B4145] hover:bg-[#FAF8F5] font-medium"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {active && <FaCheck size={10} className="text-[#8c6239]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Product Grid / Skeleton */}
           {loading ? (
             <ProductSkeleton />
           ) : currentProducts.length === 0 ? (
-            <div className="py-16 text-center space-y-4">
-              <p className="text-stone-500 font-light">
-                No products found matching your criteria. Try searching for something else.
+            <div className="py-16 text-center space-y-4 rounded-2xl bg-white border border-[#E8DFD8]">
+              <p className="text-[#63585C] font-light text-sm">
+                No products found matching your criteria. Try clearing filters or searching for something else.
               </p>
               <button
                 onClick={clearSearchFilter}
-                className="px-6 py-2.5 bg-black text-white hover:bg-[#8c6239] text-xs font-bold uppercase tracking-wider rounded transition-all cursor-pointer"
+                className="px-6 py-2.5 bg-[#1E191B] text-white hover:bg-[#8c6239] text-xs font-bold uppercase tracking-wider rounded-full transition-all cursor-pointer"
               >
                 Show All Products
               </button>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-5 sm:pt-6">
                 {currentProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -218,12 +299,12 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
 
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center space-x-2 pt-8 border-t border-stone-100">
+                <div className="flex items-center justify-center space-x-2 pt-8 border-t border-[#E8DFD8]">
                   {/* Prev Button */}
                   <button
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="p-2.5 rounded border border-stone-200 text-stone-600 hover:border-black hover:text-black disabled:opacity-30 disabled:hover:border-stone-200 disabled:hover:text-stone-600 transition-all cursor-pointer"
+                    className="p-2.5 rounded-full bg-white border border-[#E8DFD8] text-[#4B4145] hover:border-[#8c6239] hover:text-[#8c6239] disabled:opacity-30 transition-all cursor-pointer"
                     aria-label="Previous Page"
                   >
                     <FaChevronLeft size={12} />
@@ -234,10 +315,10 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
                     <button
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`px-4 py-2 text-xs font-bold rounded transition-all cursor-pointer ${
+                      className={`px-4 py-2 text-xs font-bold rounded-full transition-all cursor-pointer ${
                         currentPage === pageNum
-                          ? "bg-black text-white"
-                          : "bg-white border border-stone-200 text-stone-700 hover:border-black"
+                          ? "bg-[#8c6239] text-white"
+                          : "bg-white border border-[#E8DFD8] text-[#4B4145] hover:border-[#8c6239]"
                       }`}
                     >
                       {pageNum}
@@ -248,7 +329,7 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
                   <button
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="p-2.5 rounded border border-stone-200 text-stone-600 hover:border-black hover:text-black disabled:opacity-30 disabled:hover:border-stone-200 disabled:hover:text-stone-600 transition-all cursor-pointer"
+                    className="p-2.5 rounded-full bg-white border border-[#E8DFD8] text-[#4B4145] hover:border-[#8c6239] hover:text-[#8c6239] disabled:opacity-30 transition-all cursor-pointer"
                     aria-label="Next Page"
                   >
                     <FaChevronRight size={12} />
@@ -282,7 +363,7 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {[
               {
                 q: "What is an Attar and how is it different from normal perfumes?",
@@ -309,16 +390,16 @@ function HomeContent({ initialBanners, initialCategories, initialProducts, initi
                 a: "Yes! All Maaz Oud attars are 100% alcohol-free and formulated with premium, skin-safe ingredients. If you have highly sensitive skin or known botanical allergies, we suggest doing a small patch test on your inner wrist first."
               }
             ].map((faq, idx) => (
-              <details key={idx} className="group border border-gray-200 rounded-md overflow-hidden bg-stone-50/50">
-                <summary className="flex justify-between items-center p-4 cursor-pointer font-semibold text-xs md:text-sm text-stone-800 hover:bg-stone-50 list-none select-none [&::-webkit-details-marker]:hidden">
+              <details key={idx} className="group border border-[#E8DFD8] rounded-2xl overflow-hidden bg-white">
+                <summary className="flex justify-between items-center p-4 sm:p-5 cursor-pointer font-semibold text-xs md:text-sm text-[#1E191B] hover:bg-[#FAF8F5] list-none select-none [&::-webkit-details-marker]:hidden">
                   <span>{faq.q}</span>
-                  <span className="text-stone-500 transition-transform duration-200 group-open:rotate-180">
-                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <span className="text-[#8c6239] transition-transform duration-200 group-open:rotate-180">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
                     </svg>
                   </span>
                 </summary>
-                <div className="p-4 text-xs md:text-sm text-stone-600 font-light leading-relaxed bg-white">
+                <div className="px-4 sm:px-5 pb-4 sm:pb-5 text-xs md:text-sm text-[#5C5054] font-light leading-relaxed bg-white">
                   {faq.a}
                 </div>
               </details>

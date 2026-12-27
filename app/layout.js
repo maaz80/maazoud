@@ -148,7 +148,7 @@ export default function RootLayout({ children }) {
         />
         <link rel="preconnect" href="https://fdfvzzqiyyhxowftegpl.supabase.co" crossOrigin="anonymous" />
       </head>
-      <body className={`${poppins.className} min-h-full flex flex-col bg-white text-stone-900 overflow-x-hidden`}>
+      <body className={`${poppins.className} min-h-full flex flex-col bg-[#FAF8F5] text-[#1E191B] overflow-x-hidden`}>
         {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe

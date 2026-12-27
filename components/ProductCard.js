@@ -47,7 +47,7 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group relative flex flex-col bg-white border border-stone-200 rounded-md overflow-visible hover:shadow-md transition-all h-full font-sans">
+    <div className="group relative flex flex-col bg-white border border-[#E8DFD8] hover:border-[#C89D7C] rounded-2xl overflow-visible hover:shadow-[0_14px_34px_-16px_rgba(140,98,57,0.28)] transition-all duration-300 h-full font-sans">
 
       {product.inspired_by?.trim() && (
         <span
@@ -69,14 +69,14 @@ export default function ProductCard({ product }) {
       )}
 
       {/* Product Image & Gallery Slider */}
-      <Link href={`/product/${product.slug || product.id}`} className="relative aspect-4/4 w-full overflow-hidden rounded-t-md block group/img bg-stone-50 border-b border-stone-100">
+      <Link href={`/product/${product.slug || product.id}`} className="relative aspect-square w-full overflow-hidden rounded-t-2xl block group/img bg-[#F3ECE7] border-b border-[#E8DFD8]">
         {/* Out of stock badge on top left */}
         {isFullyOutOfStock ? (
-          <span className="absolute top-3 left-3 bg-red-600 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20">
+          <span className="absolute top-2.5 left-2.5 bg-[#1E191B] text-white text-[9px] sm:text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded-full shadow-xs z-20">
             OUT OF STOCK
           </span>
         ) : isDefaultSizeOutOfStock ? (
-          <span className="absolute top-3 left-3 bg-amber-700 text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-20">
+          <span className="absolute top-2.5 left-2.5 bg-amber-800 text-white text-[9px] sm:text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded-full shadow-xs z-20">
             {size.toUpperCase()} OUT OF STOCK
           </span>
         ) : null}
@@ -148,76 +148,73 @@ export default function ProductCard({ product }) {
 
         {/* Discount Badge */}
         {product.discount > 0 && (
-          <span className="absolute bottom-3 right-3 bg-[#8c6239] text-white text-[10px] uppercase font-bold tracking-widest px-2.5 py-1 rounded shadow-sm z-10">
-            {product.discount}% OFF
+          <span className="absolute bottom-2.5 right-2.5 bg-[#8c6239] text-white text-[9px] sm:text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full shadow-xs z-10">
+            -{product.discount}%
           </span>
         )}
       </Link>
 
       {/* Product Details */}
-      <div className="p-4 flex flex-col grow">
-        {/* Category tag */}
-        <div className="text-[10px] text-stone-600 uppercase tracking-widest font-semibold mb-1 line-clamp-1 md:line-clamp-2">
-          {Array.isArray(product.category)
-            ? product.category.map(c => c.replace("-", " ")).join(", ")
-            : (product.category ? product.category.replace("-", " ") : "")}
-        </div>
+      <div className="p-3.5 sm:p-4 flex flex-col grow justify-between">
+        <div>
+          {/* Category + Size row */}
+          <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px] text-[#7D6E73] uppercase tracking-[0.14em] font-semibold mb-1">
+            <span className="truncate">
+              {Array.isArray(product.category)
+                ? product.category.map(c => c.replace("-", " ")).join(", ")
+                : (product.category ? product.category.replace("-", " ") : "Attar")}
+            </span>
+            <span className="shrink-0 text-[#8c6239]">{product.size}</span>
+          </div>
 
-        {/* Product Name with Line Clamp */}
-        <Link href={`/product/${product.slug || product.id}`}>
-          <h3 className="text-sm font-medium text-stone-900 group-hover:text-[#8c6239] transition-colors line-clamp-1 min-h-5 leading-snug">
-            {product.name}
-          </h3>
-        </Link>
+          {/* Product Name with Line Clamp */}
+          <Link href={`/product/${product.slug || product.id}`}>
+            <h3 className="text-sm sm:text-base font-semibold text-[#1E191B] group-hover:text-[#8c6239] transition-colors line-clamp-1 leading-snug">
+              {product.name}
+            </h3>
+          </Link>
 
-        {/* Size Badge */}
-        <span className="text-xs text-stone-600 mt-1 font-light block">
-          Size: {product.size}
-        </span>
-
-        {/* Pricing */}
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-base font-bold text-stone-900">
-            Rs. {product.price}
-          </span>
-          {product.originalPrice > product.price && (
-            <>
-              <span className="text-xs text-stone-600 line-through">
+          {/* Pricing */}
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-base font-bold text-[#1E191B]">
+              Rs. {product.price}
+            </span>
+            {product.originalPrice > product.price && (
+              <span className="text-xs text-[#8C7F84] line-through">
                 Rs. {product.originalPrice}
               </span>
-            </>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Quick Add Button or Out of Stock indicator */}
-        <div className="mt-2 pt-1 md:pt-2">
+        <div className="mt-3 pt-1">
           {isFullyOutOfStock ? (
             <button
               disabled
-              className="w-full py-2 text-xs font-bold uppercase tracking-wider rounded bg-stone-200 text-stone-500 cursor-not-allowed border border-stone-300 select-none"
+              className="w-full py-2.5 text-[11px] font-bold uppercase tracking-widest rounded-full bg-[#EFE8E2] text-[#8C7F84] cursor-not-allowed select-none"
             >
-              OUT OF STOCK
+              Out of Stock
             </button>
           ) : isDefaultSizeOutOfStock ? (
             <Link
               href={`/product/${product.slug || product.id}`}
-              className="w-full block text-center py-2 text-xs font-bold uppercase tracking-wider rounded bg-amber-800 hover:bg-[#8c6239] text-white transition-all cursor-pointer"
+              className="w-full block text-center py-2.5 text-[11px] font-bold uppercase tracking-widest rounded-full bg-[#8c6239] hover:bg-[#6f4c2b] text-white transition-all cursor-pointer"
             >
-              VIEW OTHER SIZES
+              View Other Sizes
             </Link>
           ) : (
             <button
               onClick={() => addToCart(product, 1)}
-              className={`w-full py-2 text-xs font-bold uppercase tracking-wider rounded transition-all cursor-pointer ${isAdded
-                  ? "bg-green-700 hover:bg-green-800 text-white"
-                  : "bg-stone-900 hover:bg-[#8c6239] text-white"
+              className={`w-full py-2.5 text-[11px] font-bold uppercase tracking-widest rounded-full transition-all cursor-pointer ${isAdded
+                  ? "bg-emerald-700 hover:bg-emerald-800 text-white"
+                  : "bg-[#1E191B] hover:bg-[#8c6239] text-white"
                 }`}
             >
               {isAdded ? "Added to Cart ✓" : "Add to Cart"}
             </button>
           )}
         </div>
-
       </div>
     </div>
   );

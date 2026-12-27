@@ -155,6 +155,64 @@ function aggregateZipypostChargeRows(rows) {
   return chargesByAwb;
 }
 
+function extractZipypostWalletBalance(payload) {
+  const directBalance =
+    firstMoney(payload, [
+      'wallet_balance',
+      'walletBalance',
+      'closing_balance',
+      'closingBalance',
+      'current_balance',
+      'currentBalance',
+      'balance'
+    ]) ??
+    firstMoney(payload?.summary || payload?.data, [
+      'wallet_balance',
+      'walletBalance',
+      'closing_balance',
+      'closingBalance',
+      'current_balance',
+      'currentBalance',
+      'balance'
+    ]);
+
+  const rows = Array.isArray(payload?.records)
+    ? payload.records
+    : Array.isArray(payload?.data?.records)
+      ? payload.data.records
+      : Array.isArray(payload?.data)
+        ? payload.data
+        : Array.isArray(payload?.history)
+          ? payload.history
+          : [];
+
+  if (rows.length === 0) {
+    return { found: directBalance !== null, empty: true, balance: directBalance };
+  }
+
+  let newestRow = rows[0];
+  let newestTs = Date.parse(newestRow?.created_at || newestRow?.created || newestRow?.transaction_date || newestRow?.date || '');
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const ts = Date.parse(row?.created_at || row?.created || row?.transaction_date || row?.date || '');
+    if (Number.isFinite(ts) && (!Number.isFinite(newestTs) || ts > newestTs)) {
+      newestTs = ts;
+      newestRow = row;
+    }
+  }
+
+  const rowBalance = firstMoney(newestRow, [
+    'closing_balance',
+    'closingBalance',
+    'wallet_balance',
+    'walletBalance',
+    'balance'
+  ]);
+
+  const balance = rowBalance !== null ? rowBalance : directBalance;
+  return { found: balance !== null, empty: false, balance };
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -191,6 +249,8 @@ export async function GET(request) {
       zipypost: {
         connected: false,
         wallet_balance: 0,
+        wallet_connected: false,
+        wallet_error: null,
         upcoming_remittance_total: 0,
         next_due_cod: 0,
         cod_received_in_bank: 0,
@@ -687,6 +747,43 @@ export async function GET(request) {
         const token = generateZipypostAuthToken(timestamp);
 
         if (token) {
+          try {
+            const walletTimestamp = Math.floor(Date.now() / 1000).toString();
+            const walletToken = generateZipypostAuthToken(walletTimestamp);
+            if (walletToken) {
+              const wRes = await fetch(`${zipyApiBase}/wallet/history?page=1&limit=20&lifetime=1`, {
+                headers: {
+                  'authorization': walletToken,
+                  'timestamp': walletTimestamp,
+                  'sellerid': sellerId
+                },
+                cache: 'no-store'
+              });
+              if (!wRes.ok) {
+                const wErr = await wRes.json().catch(() => ({}));
+                throw new Error(wErr.message || wErr.error || `ZipyPost wallet API returned ${wRes.status}`);
+              }
+              const wData = await wRes.json();
+              if (wData?.success === false || wData?.status === false) {
+                throw new Error(wData.message || wData.error || 'ZipyPost did not return wallet history.');
+              }
+              const extracted = extractZipypostWalletBalance(wData);
+              if (extracted.found) {
+                responseData.zipypost.wallet_balance = Number(extracted.balance.toFixed(2));
+                responseData.zipypost.wallet_connected = true;
+                responseData.zipypost.connected = true;
+              } else if (extracted.empty) {
+                responseData.zipypost.wallet_balance = 0;
+                responseData.zipypost.wallet_connected = true;
+                responseData.zipypost.connected = true;
+              } else {
+                responseData.zipypost.wallet_error = 'ZipyPost wallet closing_balance not present in response.';
+              }
+            }
+          } catch (walletErr) {
+            responseData.zipypost.wallet_error = walletErr.message;
+          }
+
           const zRes = await fetch(`${zipyApiBase}/cod/remittance?page=1&limit=100&include_summary=1`, {
             headers: {
               'authorization': token,

@@ -67,13 +67,6 @@ export default function Navbar() {
     }
   };
 
-  const handleSuggestionClick = (slug) => {
-    setSearchQuery("");
-    setSuggestions([]);
-    setMobileSearchOpen(false);
-    router.push(`/product/${slug}`);
-  };
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setSuggestions([]);
@@ -140,7 +133,7 @@ export default function Navbar() {
           ))
         ) : (
           <div className="p-4 text-center text-xs text-stone-400 font-light">
-            No premium attars found matching "{searchQuery}"
+            No premium attars found matching &ldquo;{searchQuery}&rdquo;
           </div>
         )}
       </div>
@@ -148,8 +141,34 @@ export default function Navbar() {
   };
 
   return (
-    <>
-      <header className="sticky top-0 bg-white border-b border-stone-200 z-50 transition-all duration-300">
+    <header className="sticky top-0 z-50 w-full transition-all duration-300">
+      {/* Top Announcement Strip */}
+      <div className="bg-[#8c6239] text-[#FAF8F5] text-[9px] sm:text-[11px] tracking-[0.14em] sm:tracking-[0.18em] uppercase py-1.5 sm:py-2 overflow-hidden font-medium">
+        <style>{`@keyframes maazMarqueeLtr { 0% { transform: translateX(-50%); } 100% { transform: translateX(0%); } }`}</style>
+        <div
+          className="flex flex-row flex-nowrap items-center w-max will-change-transform"
+          style={{ animation: "maazMarqueeLtr 24s linear infinite" }}
+        >
+          {[0, 1].map((dupIndex) => (
+            <div
+              key={dupIndex}
+              aria-hidden={dupIndex === 1}
+              className="flex flex-row flex-nowrap shrink-0 items-center gap-8 sm:gap-12 pr-8 sm:pr-12 whitespace-nowrap"
+            >
+              <span>Pan-India Delivery • Prepaid &amp; COD</span>
+              <span className="opacity-60">✦</span>
+              <span>Pan-India Delivery • Prepaid &amp; COD</span>
+              <span className="opacity-60">✦</span>
+              <span>Pan-India Delivery • Prepaid &amp; COD</span>
+              <span className="opacity-60">✦</span>
+              <span>Pan-India Delivery • Prepaid &amp; COD</span>
+              <span className="opacity-60">✦</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white/95 backdrop-blur-md border-b border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
 
           <div className="flex items-center gap-6 md:grow">
@@ -282,9 +301,6 @@ export default function Navbar() {
                   <Link href="/contact-us" onClick={() => setProfileMenuOpen(false)} className="w-full text-left px-4 py-2 text-sm text-stone-700 hover:bg-stone-50 hover:text-[#8c6239] flex items-center gap-2 transition-colors cursor-pointer">
                     Contact Us
                   </Link>
-                  {/* <button onClick={() => { setProfileMenuOpen(false); router.push('/blog'); }} className="w-full text-left px-4 py-2 text-sm text-stone-700 hover:bg-stone-50 hover:text-[#8c6239] flex items-center gap-2 transition-colors cursor-pointer">
-                    Blogs
-                  </button> */}
 
                   <div className="border-t border-stone-100 my-1"></div>
 
@@ -343,7 +359,7 @@ export default function Navbar() {
             {renderSuggestionsDropdown()}
           </div>
         )}
-      </header>
-    </>
+      </div>
+    </header>
   );
 }
