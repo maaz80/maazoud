@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useCart } from "../context/CartContext";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import { getImageAlt, getOptimizedImageUrl } from "../utils/imageHelper";
-import { isProductFullyOutOfStock, isSizeOutOfStock } from "../utils/productHelper";
+import { isProductFullyOutOfStock, isSizeOutOfStock, isComboProduct, getComboBaseSize } from "../utils/productHelper";
 export default function ProductCard({ product }) {
   const { cart, addToCart } = useCart();
   const size = product.size || "3ml";
@@ -164,7 +164,11 @@ export default function ProductCard({ product }) {
                 ? product.category.map(c => c.replace("-", " ")).join(", ")
                 : (product.category ? product.category.replace("-", " ") : "Attar")}
             </span>
-            <span className="shrink-0 text-[#8c6239]">{product.size}</span>
+            <span className="shrink-0 text-[#8c6239]">
+              {isComboProduct(product) && getComboBaseSize(product, "")
+                ? `${product.size || "Combo"} · ${getComboBaseSize(product, "")}`
+                : product.size}
+            </span>
           </div>
 
           {/* Product Name with Line Clamp */}

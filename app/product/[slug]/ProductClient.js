@@ -17,7 +17,9 @@ import {
   getSizeStock,
   getSizePrice,
   getAvailableSizes,
-  isPerfumeProduct
+  isPerfumeProduct,
+  isComboProduct as isComboProductHelper,
+  getComboBaseSize
 } from "../../../utils/productHelper";
 
 const normalizeProductSlug = (value = "") => {
@@ -280,8 +282,10 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
         if (relRes.data && relRes.data.length > 0) {
           let mappedRel = relRes.data.map(p => {
-            const orig = p.price3mlorig || p.price3mloffer;
-            const offer = p.price3mloffer;
+            const availSizes = getAvailableSizes(p);
+            const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? "50ml" : "3ml");
+            const offer = getSizePrice(p, defaultSize);
+            const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
             const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
             return {
               ...p,
@@ -290,7 +294,7 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
               price: offer,
               originalPrice: orig,
               discount: discount,
-              size: "3ml",
+              size: defaultSize,
               category: p.category || "top-selling"
             };
           });
@@ -306,8 +310,10 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
               const extraProds = allProds
                 .filter(ap => !mappedRel.some(mr => mr.id === ap.id))
                 .map(p => {
-                  const orig = p.price3mlorig || p.price3mloffer;
-                  const offer = p.price3mloffer;
+                  const availSizes = getAvailableSizes(p);
+                  const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? "50ml" : "3ml");
+                  const offer = getSizePrice(p, defaultSize);
+                  const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
                   const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
                   return {
                     ...p,
@@ -316,7 +322,7 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                     price: offer,
                     originalPrice: orig,
                     discount: discount,
-                    size: "3ml",
+                    size: defaultSize,
                     category: p.category || "top-selling"
                   };
                 });
@@ -333,8 +339,10 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
 
           if (fallbackProds) {
             const mappedFallback = fallbackProds.map(p => {
-              const orig = p.price3mlorig || p.price3mloffer;
-              const offer = p.price3mloffer;
+              const availSizes = getAvailableSizes(p);
+              const defaultSize = availSizes[0] || (isPerfumeProduct(p) ? "50ml" : "3ml");
+              const offer = getSizePrice(p, defaultSize);
+              const orig = p[`price${defaultSize}orig`] || (p.price3mlorig && !isPerfumeProduct(p) ? p.price3mlorig : offer);
               const discount = orig > offer ? Math.round(((orig - offer) / orig) * 100) : 0;
               return {
                 ...p,
@@ -343,7 +351,7 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                 price: offer,
                 originalPrice: orig,
                 discount: discount,
-                size: "3ml",
+                size: defaultSize,
                 category: p.category || "top-selling"
               };
             });
@@ -703,7 +711,9 @@ export default function ProductClient({ slug, initialProduct, initialReviews, in
                 {product.name}
               </h1>
               <span className="inline-block text-xs font-medium text-stone-600 bg-stone-100 px-3 py-1 rounded">
-                Base Size: {product.size || "3ml"}
+                Base Size: {isComboProductHelper(product)
+                  ? getComboBaseSize(product, product.size || "3ml")
+                  : (product.size || (isPerfumeProduct(product) ? (availableSizes[0] || "50ml") : "3ml"))}
               </span>
             </div>
 

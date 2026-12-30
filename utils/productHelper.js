@@ -5,9 +5,23 @@
 
 export const COMBO_PRODUCT_MARKER = '<!-- product-type:combo -->';
 export const PERFUME_PRODUCT_MARKER = '<!-- product-type:perfume -->';
+const COMBO_BASE_SIZE_REGEX = /<!--\s*combo-base-size:\s*([\s\S]*?)\s*-->/i;
 
 export const isComboProduct = (product) => {
   return String(product?.description || '').includes(COMBO_PRODUCT_MARKER) || product?.product_type === 'combo';
+};
+
+export const getComboBaseSize = (product, fallback = '3ml') => {
+  if (!product) return fallback;
+  if (product.base_size && String(product.base_size).trim()) {
+    return String(product.base_size).trim();
+  }
+  const desc = String(product.description || '');
+  const match = desc.match(COMBO_BASE_SIZE_REGEX);
+  if (match && match[1] && match[1].trim()) {
+    return match[1].trim();
+  }
+  return fallback;
 };
 
 export const isPerfumeProduct = (product) => {

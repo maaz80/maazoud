@@ -8,6 +8,7 @@ import { useCart } from "../context/CartContext";
 import { supabase } from "../utils/supabase";
 import { trackGAEvent } from "../utils/analytics";
 import { getOptimizedImageUrl } from "../utils/imageHelper";
+import { isComboProduct, getComboBaseSize } from "../utils/productHelper";
 
 // Razorpay Script Loader Helper
 const loadRazorpayScript = () => {
@@ -703,6 +704,9 @@ export default function CartDrawer() {
                     </h4>
                     <span className="text-[10px] text-stone-500 block mt-0.5">
                       Size: {item.selectedSize}
+                      {isComboProduct(item.product) && getComboBaseSize(item.product, "")
+                        ? ` (${getComboBaseSize(item.product, "")})`
+                        : ""}
                     </span>
                     <span className="text-xs font-bold text-stone-900 block mt-1">
                       Rs. {item.price}
